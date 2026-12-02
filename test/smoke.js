@@ -271,7 +271,7 @@ async function main() {
   assert.match(page, /"Royal"|\?theme=royal\|emerald|Five designs/, 'default design is the royal board');
   r = await admin('PUT', '/api/tv', { theme: 'neon' });
   assert.strictEqual(r.status, 400);
-  for (const [theme, marker] of [['cinema', 'Cinema'], ['exchange', 'Exchange'], ['spotlight', 'Spotlight'], ['boutique', 'Boutique']]) {
+  for (const [theme, marker] of [['cinema', 'Cinema'], ['exchange', 'Exchange'], ['spotlight', 'Spotlight'], ['boutique', 'Boutique'], ['solid', 'Solid']]) {
     page = await (await fetch(`${BASE}/tv?theme=${theme}`)).text();
     assert.ok(page.includes(`"${marker}" TV design`), `${theme} is served on request`);
   }

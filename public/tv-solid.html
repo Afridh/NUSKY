@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gold price today</title>
+  <link rel="icon" href="data:,">
+  <!-- "Solid" TV design: a calm, solid board. Flat dark background, very large clear prices, quiet movement only. -->
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #0b0b0c; overflow: hidden; }
+    body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #fff; cursor: none; font-variant-numeric: tabular-nums; }
+    .hide { display: none !important; }
+    .gold { color: #d9a93a; }
+    .muted { color: #a39d93; }
+
+    .screen { height: 100vh; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+
+    /* ----- top bar ----- */
+    header { -webkit-flex: none; flex: none; height: 13vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 3vw; background: #141416; border-bottom: .7vh solid #d9a93a; }
+    h1 { margin: 0; font-size: 5.2vh; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+    h1 small { display: block; margin-top: .9vh; font-size: 2.4vh; font-weight: 600; letter-spacing: .3em; color: #d9a93a; }
+    .clock { text-align: right; line-height: 1; }
+    .clock b { font-size: 6.4vh; font-weight: 800; letter-spacing: .02em; }
+    .clock b small { font-size: 2.4vh; font-weight: 700; margin-left: .5vw; color: #d9a93a; }
+    .clock span { display: block; margin-top: 1vh; font-size: 2.4vh; font-weight: 600; letter-spacing: .12em; color: #a39d93; text-transform: uppercase; }
+
+    /* ----- prices ----- */
+    main { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; min-height: 0; }
+    .prices { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; padding: 0 3vw; }
+    .labels { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; height: 7.5vh; padding-bottom: 1vh; font-size: 2.3vh; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #a39d93; border-bottom: 1px solid #2a2a2d; }
+    .labels .k { width: 17vw; }
+    .labels .s { -webkit-flex: 1; flex: 1; text-align: right; }
+    .labels .b { width: 22vw; text-align: right; }
+    .labels .b.hide { display: none; }
+    .rows { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-height: 0; }
+    .row { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-bottom: 1px solid #2a2a2d; animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+    .row:nth-child(2) { animation-delay: .12s; }
+    .row:nth-child(3) { animation-delay: .24s; }
+    .row:nth-child(4) { animation-delay: .36s; }
+    .row:last-child { border-bottom: 0; }
+    .ktab { width: 14vw; height: 72%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; background: #d9a93a; color: #141416; border-radius: 1vh; font-size: 6.8vh; font-weight: 800; line-height: 1; transition: background-color .4s, color .4s; }
+    .ktab small { font-size: 2vh; font-weight: 700; letter-spacing: .5vh; margin-top: .6vh; padding-left: .5vh; opacity: .75; }
+    .row.changed .ktab { background: #fff; color: #141416; }
+    .sell { -webkit-flex: 1; flex: 1; min-width: 0; text-align: right; font-size: 11.5vh; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; }
+    .sell i { font-style: normal; font-size: .4em; font-weight: 700; color: #d9a93a; margin-right: .8vw; vertical-align: .5em; }
+    .row.changed .sell { animation: bump .8s cubic-bezier(.2, .8, .2, 1); }
+    .buy { width: 22vw; text-align: right; font-size: 5vh; font-weight: 600; color: #a39d93; white-space: nowrap; }
+    .buy.hide { display: none; }
+    .unit { -webkit-flex: none; flex: none; padding: 1.4vh 0 1.6vh; font-size: 2.4vh; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #d9a93a; }
+
+    /* ----- photo (only when the shop has added some) ----- */
+    .photo { -webkit-flex: none; flex: none; width: 34vw; position: relative; background: #141416; border-left: 1px solid #2a2a2d; overflow: hidden; }
+    body.noimg .photo { display: none; }
+    .slide { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.6s ease; }
+    .slide.on { opacity: 1; }
+    .slide.out { opacity: 0; }
+
+    /* ----- bottom: selling points, then the offer band ----- */
+    .points { -webkit-flex: none; flex: none; height: 8vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 3vw; background: #141416; border-top: 1px solid #2a2a2d; font-size: 2.4vh; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #cfc9bf; }
+    .points .pt + .pt:before { content: ''; display: inline-block; width: .9vh; height: .9vh; background: #d9a93a; margin: 0 1.6vw; vertical-align: middle; }
+    .points .pt b { color: #fff; margin-right: .6vw; }
+    .points .phone { font-size: 3.2vh; font-weight: 800; letter-spacing: .04em; color: #fff; text-transform: none; white-space: nowrap; }
+    .points .phone b { color: #d9a93a; font-size: 2.2vh; letter-spacing: .25em; text-transform: uppercase; margin-right: 1vw; font-weight: 700; }
+    .band { -webkit-flex: none; flex: none; height: 7vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; background: #d9a93a; color: #141416; font-size: 3.4vh; font-weight: 800; overflow: hidden; }
+    .band .tag { -webkit-flex: none; flex: none; height: 100%; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 0 2vw; background: #141416; color: #d9a93a; font-size: 2.4vh; letter-spacing: .3em; text-transform: uppercase; }
+    .run { -webkit-flex: 1; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; padding-left: 1vw; }
+    .run div { display: inline-block; }
+    .run span { display: inline-block; white-space: pre; }
+    @keyframes tvmarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+    @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.05); } 100% { transform: scale(1); } }
+    .offline { position: fixed; right: 1vw; top: 1vh; font-size: 1.8vh; color: #a39d93; display: none; }
+    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } .slide.on { opacity: 1; } }
+  </style>
+</head>
+<body class="noimg">
+  <div class="screen">
+    <header>
+      <h1 id="shop">Nusky Jewellers<small id="sub"></small></h1>
+      <div class="clock"><b><span id="hm"></span><small id="ap"></small></b><span id="date"></span></div>
+    </header>
+    <main>
+      <div class="prices">
+        <div class="labels"><div class="k">Karat</div><div class="s">We sell at</div><div class="b hide" id="buyhead">We buy at</div></div>
+        <div class="rows" id="rows"></div>
+        <div class="unit" id="unit"></div>
+      </div>
+      <div class="photo"><div class="slide" id="s0"></div><div class="slide" id="s1"></div></div>
+    </main>
+    <div class="points" id="points"></div>
+    <div class="band hide" id="band"><div class="tag">Offer</div><div class="run" id="run"></div></div>
+  </div>
+  <div class="offline" id="offline">Reconnecting to the shop server</div>
+
+  <script src="/js/tv-common.js"></script>
+  <script>
+    (function () {
+      var T = window.TV;
+      var el = function (id) { return document.getElementById(id); };
+      var rows = {};
+      var seen = {};
+
+      T.clock(function (c) {
+        el('hm').textContent = c.hh + ':' + c.mm;
+        el('ap').textContent = c.ampm;
+        el('date').textContent = c.day + ' ' + c.dom + ' ' + c.month + ' ' + c.year;
+      });
+      var show = T.slideshow(el('s0'), el('s1'), 10000, function (url) { document.body.className = url ? '' : 'noimg'; });
+
+      function row(karat) {
+        var r = T.make('div', 'row');
+        var tab = T.make('div', 'ktab', karat + 'K');
+        tab.appendChild(T.make('small', '', T.FINENESS[karat] || ''));
+        var sell = T.make('div', 'sell');
+        var cur = T.make('i', '');
+        var num = T.make('span', '', '—');
+        sell.appendChild(cur);
+        sell.appendChild(num);
+        var buy = T.make('div', 'buy hide');
+        r.appendChild(tab); r.appendChild(sell); r.appendChild(buy);
+        el('rows').appendChild(r);
+        rows[karat] = { row: r, cur: cur, num: num, buy: buy, shown: null };
+        return rows[karat];
+      }
+
+      // Fits a very long price into its row.
+      function fit(parts) {
+        parts.num.parentNode.style.fontSize = '';
+        var sell = parts.num.parentNode;
+        var size = 11.5;
+        while (sell.scrollWidth > sell.clientWidth && size > 5) {
+          size -= 0.5;
+          sell.style.fontSize = size + 'vh';
+        }
+      }
+
+      function render(data) {
+        el('shop').firstChild.textContent = data.shop_name || 'Nusky Jewellers';
+        el('sub').textContent = data.subtitle || '';
+        el('unit').textContent = T.unitLabel(data);
+        el('buyhead').className = data.show_buy ? 'b' : 'b hide';
+        for (var i = 0; i < data.rates.length; i++) {
+          var r = data.rates[i];
+          var p = rows[r.karat] || row(r.karat);
+          var sell = T.unitValue(r.sell_rate, data);
+          var buy = T.unitValue(r.buy_rate, data);
+          p.cur.textContent = sell > 0 ? (data.currency || '') : '';
+          p.buy.textContent = T.price(buy);
+          p.buy.className = data.show_buy && buy > 0 ? 'buy' : 'buy hide';
+          if (p.shown !== sell) {
+            var first = p.shown === null;
+            p.num.textContent = T.price(sell);
+            fit(p);
+            T.roll(p.num, p.shown || 0, sell, 1400);
+            if (!first) {
+              p.row.className = 'row changed';
+              (function (node) { setTimeout(function () { node.className = 'row'; }, 2500); })(p.row);
+            }
+            p.shown = sell;
+          }
+        }
+        var key = JSON.stringify([data.points, data.phone]);
+        if (seen.points !== key) {
+          seen.points = key;
+          var box = el('points');
+          box.innerHTML = '';
+          var left = T.make('div', '');
+          for (var n = 0; n < (data.points || []).length; n++) {
+            var pt = T.make('span', 'pt');
+            pt.appendChild(T.make('b', '', data.points[n][0]));
+            pt.appendChild(document.createTextNode(data.points[n][1] || ''));
+            left.appendChild(pt);
+          }
+          box.appendChild(left);
+          if (data.phone) {
+            var phone = T.make('div', 'phone');
+            phone.appendChild(T.make('b', '', 'Contact us'));
+            phone.appendChild(document.createTextNode(data.phone));
+            box.appendChild(phone);
+          }
+          box.className = left.children.length || data.phone ? 'points' : 'points hide';
+        }
+        T.marquee(el('band'), el('run'), data.message || '', 16);
+        show.set(T.imageUrls(data));
+      }
+
+      T.start(render, el('offline'), 'solid');
+    })();
+  </script>
+</body>
+</html>

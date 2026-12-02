@@ -96,6 +96,7 @@
     // ----- wording -----
     // ----- design -----
     const DESIGNS = [
+      ['solid', 'Solid', 'Calm and clear: a flat dark board, very large prices, a gold offer band. Only quiet movement.'],
       ['royal', 'Royal gold', 'Black and gold with the photo beside the prices. Light sweeps over the karat tabs; prices count up.'],
       ['cinema', 'Cinema', 'Your photos fill the whole screen with slow camera moves; prices float over them in glass cards.'],
       ['exchange', 'Exchange', 'A trading-floor board: flipping digits, up and down arrows against the previous rate, a scrolling LED line.'],

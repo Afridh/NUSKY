@@ -142,8 +142,8 @@ setInterval(() => {
 }, 25000).unref();
 
 // The looks the TV board can wear. 'board' is the royal colours without the photo panel.
-const TV_THEMES = ['royal', 'board', 'cinema', 'exchange', 'spotlight', 'boutique'];
-const TV_FILES = { royal: 'tv.html', board: 'tv.html', cinema: 'tv-cinema.html', exchange: 'tv-exchange.html', spotlight: 'tv-spotlight.html', boutique: 'tv-boutique.html' };
+const TV_THEMES = ['royal', 'board', 'cinema', 'exchange', 'spotlight', 'boutique', 'solid'];
+const TV_FILES = { royal: 'tv.html', board: 'tv.html', cinema: 'tv-cinema.html', exchange: 'tv-exchange.html', spotlight: 'tv-spotlight.html', boutique: 'tv-boutique.html', solid: 'tv-solid.html' };
 
 // The page to serve at /tv: the design asked for with ?theme=, else the shop's saved one.
 function tvFileFor(requested) {
