@@ -20,10 +20,11 @@
     header { -webkit-flex: none; flex: none; height: 13vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 3vw; background: #141416; border-bottom: .7vh solid #d9a93a; }
     h1 { margin: 0; font-size: 5.2vh; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
     h1 small { display: block; margin-top: .9vh; font-size: 2.4vh; font-weight: 600; letter-spacing: .3em; color: #d9a93a; }
-    .clock { text-align: right; line-height: 1; }
+    .clock { -webkit-flex: none; flex: none; text-align: right; line-height: 1; white-space: nowrap; }
+    .clock b { display: block; }
     .clock b { font-size: 6.4vh; font-weight: 800; letter-spacing: .02em; }
     .clock b small { font-size: 2.4vh; font-weight: 700; margin-left: .5vw; color: #d9a93a; }
-    .clock span { display: block; margin-top: 1vh; font-size: 2.4vh; font-weight: 600; letter-spacing: .12em; color: #a39d93; text-transform: uppercase; }
+    .clock > span { display: block; margin-top: 1vh; font-size: 2.4vh; font-weight: 600; letter-spacing: .12em; color: #a39d93; text-transform: uppercase; }
 
     /* ----- prices ----- */
     main { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; min-height: 0; }
@@ -42,6 +43,9 @@
     .ktab { width: 14vw; height: 72%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; background: #d9a93a; color: #141416; border-radius: 1vh; font-size: 6.8vh; font-weight: 800; line-height: 1; transition: background-color .4s, color .4s; }
     .ktab small { font-size: 2vh; font-weight: 700; letter-spacing: .5vh; margin-top: .6vh; padding-left: .5vh; opacity: .75; }
     .row.changed .ktab { background: #fff; color: #141416; }
+    body:not(.noimg) .sell { font-size: 8.6vh; }
+    body:not(.noimg) .buy { width: 15vw; font-size: 4.2vh; }
+    body:not(.noimg) .labels .b { width: 15vw; }
     .sell { -webkit-flex: 1; flex: 1; min-width: 0; text-align: right; font-size: 11.5vh; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; }
     .sell i { font-style: normal; font-size: .4em; font-weight: 700; color: #d9a93a; margin-right: .8vw; vertical-align: .5em; }
     .row.changed .sell { animation: bump .8s cubic-bezier(.2, .8, .2, 1); }
@@ -58,6 +62,7 @@
 
     /* ----- bottom: selling points, then the offer band ----- */
     .points { -webkit-flex: none; flex: none; height: 8vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 3vw; background: #141416; border-top: 1px solid #2a2a2d; font-size: 2.4vh; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #cfc9bf; }
+    .points > div { -webkit-flex: 1; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 2vh; letter-spacing: .03em; }
     .points .pt + .pt:before { content: ''; display: inline-block; width: .9vh; height: .9vh; background: #d9a93a; margin: 0 1.6vw; vertical-align: middle; }
     .points .pt b { color: #fff; margin-right: .6vw; }
     .points .phone { font-size: 3.2vh; font-weight: 800; letter-spacing: .04em; color: #fff; text-transform: none; white-space: nowrap; }
@@ -107,7 +112,8 @@
         el('ap').textContent = c.ampm;
         el('date').textContent = c.day + ' ' + c.dom + ' ' + c.month + ' ' + c.year;
       });
-      var show = T.slideshow(el('s0'), el('s1'), 10000, function (url) { document.body.className = url ? '' : 'noimg'; });
+      var show = T.slideshow(el('s0'), el('s1'), 10000, function (url) { document.body.className = url ? '' : 'noimg'; refit(); });
+      window.addEventListener('resize', refit);
 
       function row(karat) {
         var r = T.make('div', 'row');
@@ -127,13 +133,17 @@
 
       // Fits a very long price into its row.
       function fit(parts) {
-        parts.num.parentNode.style.fontSize = '';
         var sell = parts.num.parentNode;
-        var size = 11.5;
+        sell.style.fontSize = '';
+        var size = document.body.className.indexOf('noimg') >= 0 ? 11.5 : 8.6;
         while (sell.scrollWidth > sell.clientWidth && size > 5) {
           size -= 0.5;
           sell.style.fontSize = size + 'vh';
         }
+      }
+
+      function refit() {
+        for (var k in rows) if (rows.hasOwnProperty(k)) fit(rows[k]);
       }
 
       function render(data) {
@@ -150,7 +160,7 @@
           p.buy.textContent = T.price(buy);
           p.buy.className = data.show_buy && buy > 0 ? 'buy' : 'buy hide';
           if (p.shown !== sell) {
-            var first = p.shown === null;
+            var first = !p.shown;
             p.num.textContent = T.price(sell);
             fit(p);
             T.roll(p.num, p.shown || 0, sell, 1400);
@@ -161,6 +171,7 @@
             p.shown = sell;
           }
         }
+        refit();
         var key = JSON.stringify([data.points, data.phone]);
         if (seen.points !== key) {
           seen.points = key;
