@@ -87,8 +87,10 @@ The TV shows the date, shop name and clock, today's price for each karat, a
 slideshow of your jewellery photos, three selling points with your phone
 number, and a scrolling offer line. Set it all up on the Shop TV page:
 
-- **Design**: seven boards, each with its own layout and movement. Solid
-  (flat dark board, very large prices, quiet movement), Royal gold
+- **Design**: ten boards, each with its own layout and movement. Solid
+  (flat dark board, very large prices, quiet movement), Tiles (four solid
+  squares), Split (a gold panel featuring 22K beside a dark list), Paper
+  (light and bold, four columns), Royal gold
   (black and gold, photo beside the prices), Cinema (photos fill the screen,
   prices in glass cards), Exchange (trading-floor board with flipping digits
   and up/down arrows), Spotlight (one karat at a time, enormous), Boutique

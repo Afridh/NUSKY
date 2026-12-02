@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gold price today</title>
+  <link rel="icon" href="data:,">
+  <!-- "Split" TV design: a solid gold panel featuring the 22K price, beside a dark list of every karat. -->
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #121214; overflow: hidden; }
+    body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #fff; cursor: none; font-variant-numeric: tabular-nums; }
+    .hide { display: none !important; }
+    .screen { height: 100vh; display: -webkit-flex; display: flex; }
+
+    /* ----- the gold panel ----- */
+    .gold { -webkit-flex: none; flex: none; width: 42vw; background: #d9a93a; color: #141416; padding: 5vh 3.2vw 4vh; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; transition: background-color .6s; animation: fromleft .8s cubic-bezier(.2, .8, .2, 1) both; }
+    .gold.flash { background: #f1c75a; }
+    h1 { margin: 0; font-size: 5.4vh; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1; }
+    h1 small { display: block; margin-top: .9vh; font-size: 2.3vh; font-weight: 700; letter-spacing: .3em; opacity: .7; }
+    .date { margin-top: 1.4vh; font-size: 2.3vh; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; opacity: .7; }
+    .feature { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-justify-content: center; justify-content: center; }
+    .feature .label { font-size: 2.4vh; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; opacity: .7; }
+    .feature .k { margin-top: 1.2vh; font-size: 9vh; font-weight: 800; line-height: 1; }
+    .feature .k small { font-size: 2.6vh; font-weight: 700; letter-spacing: .4vh; margin-left: 1vw; opacity: .7; }
+    .feature .price { margin-top: 2.6vh; font-size: 13vh; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; letter-spacing: -.01em; }
+    .feature .price i { font-style: normal; font-size: .36em; font-weight: 700; margin-right: 1vw; vertical-align: .65em; opacity: .75; }
+    .feature .buy { margin-top: 1.8vh; font-size: 3.2vh; font-weight: 700; opacity: .8; }
+    .feature .buy b { margin-left: .6vw; font-weight: 800; opacity: 1; }
+    .clock { font-size: 6vh; font-weight: 800; line-height: 1; }
+    .clock small { font-size: 2.3vh; margin-left: .5vw; font-weight: 700; opacity: .7; }
+    .clock span { display: block; margin-top: .8vh; font-size: 2.1vh; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; opacity: .7; }
+    .live { display: inline-block; width: 1.6vh; height: 1.6vh; border-radius: 50%; background: #141416; margin-right: .8vw; vertical-align: middle; animation: breathe 2.4s ease-in-out infinite; }
+    @keyframes breathe { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+    /* ----- the list ----- */
+    .list { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; padding: 5vh 3vw 4vh; }
+    .head { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 2.3vh; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #a39d93; padding-bottom: 1.4vh; border-bottom: 1px solid #2c2c31; }
+    .rows { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+    .row { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-bottom: 1px solid #2c2c31; animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+    .row:nth-child(2) { animation-delay: .1s; } .row:nth-child(3) { animation-delay: .2s; } .row:nth-child(4) { animation-delay: .3s; }
+    .row .k { width: 11vw; font-size: 6vh; font-weight: 800; line-height: 1; }
+    .row .k small { display: block; font-size: 1.9vh; font-weight: 700; letter-spacing: .4vh; color: #d9a93a; margin-top: .6vh; }
+    .row .sell { -webkit-flex: 1; flex: 1; min-width: 0; text-align: right; font-size: 7.6vh; font-weight: 800; line-height: 1; white-space: nowrap; overflow: hidden; }
+    .row .sell i { font-style: normal; font-size: .45em; font-weight: 700; color: #d9a93a; margin-right: .6vw; vertical-align: .4em; }
+    .row .buy { width: 13vw; text-align: right; font-size: 3.4vh; font-weight: 600; color: #a39d93; white-space: nowrap; }
+    .row .buy.hide { display: none; }
+    .row.changed .sell { animation: bump .8s cubic-bezier(.2, .8, .2, 1); }
+    .photo { -webkit-flex: none; flex: none; position: relative; height: 22vh; margin-top: 2vh; border-radius: 1.4vh; overflow: hidden; background: #1a1a1e; }
+    body.noimg .photo { display: none; }
+    .slide { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.6s ease; }
+    .slide.on { opacity: 1; }
+    .slide.out { opacity: 0; }
+    .points { -webkit-flex: none; flex: none; margin-top: 2vh; font-size: 2.1vh; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #cfc9bf; line-height: 1.5; }
+    .points .pt { display: inline-block; white-space: nowrap; margin-right: 2vw; }
+    .points .pt b { color: #fff; margin-right: .5vw; }
+    .band { -webkit-flex: none; flex: none; margin-top: 1.4vh; height: 6vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; border-top: 1px solid #2c2c31; overflow: hidden; font-size: 2.8vh; font-weight: 700; color: #d9a93a; }
+    .band .phone { -webkit-flex: none; flex: none; color: #fff; font-size: 3vh; font-weight: 800; margin-left: 2vw; white-space: nowrap; }
+    .run { -webkit-flex: 1; flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+    .run div { display: inline-block; }
+    .run span { display: inline-block; white-space: pre; }
+    @keyframes tvmarquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @keyframes rise { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+    @keyframes fromleft { from { transform: translateX(-100%); } to { transform: none; } }
+    @keyframes bump { 0% { transform: scale(1); } 35% { transform: scale(1.05); } 100% { transform: scale(1); } }
+    .offline { position: fixed; right: 1vw; top: 1vh; font-size: 1.8vh; color: #a39d93; display: none; }
+    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } .slide.on { opacity: 1; } }
+  </style>
+</head>
+<body class="noimg">
+  <div class="screen">
+    <section class="gold" id="gold">
+      <h1 id="shop">Nusky Jewellers<small id="sub"></small></h1>
+      <div class="date" id="date"></div>
+      <div class="feature">
+        <div class="label"><span class="live"></span>We sell at today, <span id="unit"></span></div>
+        <div class="k" id="fk">22K<small id="ff">916</small></div>
+        <div class="price"><i id="fcur"></i><span id="fnum">&mdash;</span></div>
+        <div class="buy hide" id="fbuy">We buy at<b id="fbuynum"></b></div>
+      </div>
+      <div class="clock"><span style="display:inline" id="hm"></span><small id="ap"></small><span id="dayname"></span></div>
+    </section>
+    <section class="list">
+      <div class="head"><span>All karats</span><span id="unit2"></span></div>
+      <div class="rows" id="rows"></div>
+      <div class="photo"><div class="slide" id="s0"></div><div class="slide" id="s1"></div></div>
+      <div class="points" id="points"></div>
+      <div class="band hide" id="band"><div class="run" id="run"></div><div class="phone hide" id="phone"></div></div>
+    </section>
+  </div>
+  <div class="offline" id="offline">Reconnecting to the shop server</div>
+
+  <script src="/js/tv-common.js"></script>
+  <script>
+    (function () {
+      var T = window.TV;
+      var el = function (id) { return document.getElementById(id); };
+      var FEATURED = 22;
+      var rows = {};
+      var featuredShown = null;
+      var seen = {};
+
+      T.clock(function (c) {
+        el('hm').textContent = c.hh + ':' + c.mm;
+        el('ap').textContent = c.ampm;
+        el('dayname').textContent = c.day;
+        el('date').textContent = c.dom + ' ' + c.month + ' ' + c.year;
+      });
+      var show = T.slideshow(el('s0'), el('s1'), 10000, function (url) { document.body.className = url ? '' : 'noimg'; });
+
+      function row(karat) {
+        var r = T.make('div', 'row');
+        var k = T.make('div', 'k', karat + 'K');
+        k.appendChild(T.make('small', '', T.FINENESS[karat] || ''));
+        var sell = T.make('div', 'sell');
+        var cur = T.make('i', '');
+        var num = T.make('span', '', '—');
+        sell.appendChild(cur); sell.appendChild(num);
+        var buy = T.make('div', 'buy hide');
+        r.appendChild(k); r.appendChild(sell); r.appendChild(buy);
+        el('rows').appendChild(r);
+        rows[karat] = { row: r, cur: cur, num: num, buy: buy, shown: null };
+        return rows[karat];
+      }
+
+      // The featured price must fit the gold panel whatever its length.
+      function fitFeature(text) {
+        var box = el('fnum').parentNode;
+        box.style.fontSize = '';
+        el('fnum').textContent = text;
+        var size = 15;
+        while (box.scrollWidth > box.clientWidth && size > 6) { size -= 0.5; box.style.fontSize = size + 'vh'; }
+      }
+
+      function render(data) {
+        el('shop').firstChild.textContent = data.shop_name || 'Nusky Jewellers';
+        el('sub').textContent = data.subtitle || '';
+        el('unit').textContent = T.unitLabel(data);
+        el('unit2').textContent = T.unitLabel(data);
+        var featured = null;
+        for (var i = 0; i < data.rates.length; i++) {
+          var r = data.rates[i];
+          if (r.karat === FEATURED || (!featured && i === 0)) featured = r;
+          var p = rows[r.karat] || row(r.karat);
+          var sell = T.unitValue(r.sell_rate, data);
+          var buy = T.unitValue(r.buy_rate, data);
+          p.cur.textContent = sell > 0 ? (data.currency || '') : '';
+          p.buy.textContent = T.price(buy);
+          p.buy.className = data.show_buy && buy > 0 ? 'buy' : 'buy hide';
+          if (p.shown !== sell) {
+            T.roll(p.num, p.shown || 0, sell, 1400);
+            if (p.shown) { p.row.className = 'row changed'; (function (n) { setTimeout(function () { n.className = 'row'; }, 1200); })(p.row); }
+            p.shown = sell;
+          }
+        }
+        if (featured) {
+          var fs = T.unitValue(featured.sell_rate, data);
+          var fb = T.unitValue(featured.buy_rate, data);
+          el('fk').firstChild.textContent = featured.karat + 'K';
+          el('ff').textContent = T.FINENESS[featured.karat] || '';
+          el('fcur').textContent = fs > 0 ? (data.currency || '') : '';
+          el('fbuynum').textContent = T.price(fb);
+          el('fbuy').className = data.show_buy && fb > 0 ? 'buy' : 'buy hide';
+          if (featuredShown !== fs) {
+            fitFeature(T.price(fs));
+            T.roll(el('fnum'), featuredShown || 0, fs, 1600);
+            if (featuredShown) { el('gold').className = 'gold flash'; setTimeout(function () { el('gold').className = 'gold'; }, 900); }
+            featuredShown = fs;
+          }
+        }
+        var key = JSON.stringify(data.points);
+        if (seen.points !== key) {
+          seen.points = key;
+          var box = el('points');
+          box.innerHTML = '';
+          for (var n = 0; n < (data.points || []).length; n++) {
+            var pt = T.make('span', 'pt');
+            pt.appendChild(T.make('b', '', data.points[n][0]));
+            pt.appendChild(document.createTextNode(data.points[n][1] || ''));
+            box.appendChild(pt);
+          }
+        }
+        el('phone').textContent = data.phone || '';
+        el('phone').className = data.phone ? 'phone' : 'phone hide';
+        T.marquee(el('band'), el('run'), data.message || '', 14);
+        if (!data.message && data.phone) el('band').className = 'band';
+        show.set(T.imageUrls(data));
+      }
+
+      T.start(render, el('offline'), 'split');
+    })();
+  </script>
+</body>
+</html>

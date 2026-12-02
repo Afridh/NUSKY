@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gold price today</title>
+  <link rel="icon" href="data:,">
+  <!-- "Tiles" TV design: four solid squares, one per karat, each with an enormous price. A quiet highlight moves from tile to tile. -->
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #0f0f11; overflow: hidden; }
+    body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #fff; cursor: none; font-variant-numeric: tabular-nums; }
+    .hide { display: none !important; }
+    .screen { height: 100vh; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; padding: 0 2.4vw 2vh; }
+
+    header { -webkit-flex: none; flex: none; height: 12.5vh; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; border-bottom: .6vh solid #d9a93a; margin-bottom: 1.6vh; }
+    h1 { margin: 0; font-size: 5vh; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1; }
+    h1 small { display: block; margin-top: .8vh; font-size: 2.3vh; font-weight: 600; letter-spacing: .3em; color: #d9a93a; }
+    .mid { text-align: center; font-size: 2.4vh; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #a39d93; }
+    .clock { -webkit-flex: none; flex: none; text-align: right; line-height: 1; white-space: nowrap; }
+    .clock b { display: block; font-size: 6.2vh; font-weight: 800; }
+    .clock b small { font-size: 2.3vh; font-weight: 700; margin-left: .5vw; color: #d9a93a; }
+    .clock > span { display: block; margin-top: 1vh; font-size: 2.2vh; font-weight: 600; letter-spacing: .12em; color: #a39d93; text-transform: uppercase; }
+
+    .tiles { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: -0.7vh -0.7vw; }
+    .tile { position: relative; width: 50%; height: 50%; padding: .7vh .7vw; animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+    .tile:nth-child(2) { animation-delay: .1s; } .tile:nth-child(3) { animation-delay: .2s; } .tile:nth-child(4) { animation-delay: .3s; }
+    .tile .in { position: relative; height: 100%; border-radius: 1.6vh; background: #1a1a1e; padding: 2.4vh 2.2vw; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; border-bottom: .7vh solid #26262b; transition: background-color .8s, border-color .8s; }
+    .tile.lit .in { background: #232328; border-bottom-color: #d9a93a; }
+    .tile .top { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; }
+    .ktab { display: inline-block; padding: .9vh 1.4vw .7vh; border-radius: .9vh; background: #d9a93a; color: #141416; font-size: 4.6vh; font-weight: 800; line-height: 1; }
+    .ktab small { font-size: 1.9vh; font-weight: 700; letter-spacing: .4vh; margin-left: .8vw; opacity: .7; }
+    .buy { font-size: 2.6vh; font-weight: 600; color: #a39d93; white-space: nowrap; }
+    .buy b { color: #e8e2d6; margin-left: .5vw; }
+    .price { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: flex-end; justify-content: flex-end; overflow: hidden; font-size: 14vh; font-weight: 800; line-height: 1; white-space: nowrap; }
+    .price i { font-style: normal; font-size: .36em; font-weight: 700; color: #d9a93a; margin-right: 1vw; vertical-align: .6em; }
+    .price span { display: inline-block; }
+    .price span.swap { animation: swap .7s cubic-bezier(.2, .8, .2, 1); }
+    @keyframes swap { 0% { transform: translateY(40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+    .unit { font-size: 2.1vh; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #a39d93; }
+
+    footer { -webkit-flex: none; flex: none; height: 8.5vh; margin-top: 1.6vh; border-radius: 1.2vh; background: #1a1a1e; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 0 2vw; }
+    .notice { -webkit-flex: 1; flex: 1; min-width: 0; position: relative; height: 100%; }
+    .notice div { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); font-size: 2.6vh; font-weight: 600; letter-spacing: .04em; color: #e8e2d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transition: opacity 1.2s ease; }
+    .notice div.on { opacity: 1; }
+    .notice div b { color: #d9a93a; margin-right: 1vw; letter-spacing: .25em; text-transform: uppercase; font-size: 2.1vh; }
+    .phone { -webkit-flex: none; flex: none; margin-left: 2vw; font-size: 3.2vh; font-weight: 800; white-space: nowrap; }
+    .phone b { color: #d9a93a; font-size: 2.1vh; letter-spacing: .25em; text-transform: uppercase; margin-right: 1vw; font-weight: 700; }
+    @keyframes rise { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+    .offline { position: fixed; right: 1vw; top: 1vh; font-size: 1.8vh; color: #a39d93; display: none; }
+    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } .notice div.on { opacity: 1; } }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <header>
+      <h1 id="shop">Nusky Jewellers<small id="sub"></small></h1>
+      <div class="mid" id="unit"></div>
+      <div class="clock"><b><span id="hm"></span><small id="ap"></small></b><span id="date"></span></div>
+    </header>
+    <div class="tiles" id="tiles"></div>
+    <footer><div class="notice" id="notice"></div><div class="phone hide" id="phone"></div></footer>
+  </div>
+  <div class="offline" id="offline">Reconnecting to the shop server</div>
+
+  <script src="/js/tv-common.js"></script>
+  <script>
+    (function () {
+      var T = window.TV;
+      var el = function (id) { return document.getElementById(id); };
+      var tiles = {};
+      var order = [];
+      var lit = -1;
+      var notices = [];
+      var noticeAt = -1;
+      var seen = {};
+
+      T.clock(function (c) {
+        el('hm').textContent = c.hh + ':' + c.mm;
+        el('ap').textContent = c.ampm;
+        el('date').textContent = c.day + ' ' + c.dom + ' ' + c.month;
+      });
+
+      function tile(karat) {
+        var t = T.make('div', 'tile');
+        var inner = T.make('div', 'in');
+        var top = T.make('div', 'top');
+        var k = T.make('span', 'ktab', karat + 'K');
+        k.appendChild(T.make('small', '', T.FINENESS[karat] || ''));
+        var buy = T.make('span', 'buy hide', 'We buy at');
+        var buyNum = T.make('b', '');
+        buy.appendChild(buyNum);
+        top.appendChild(k); top.appendChild(buy);
+        var price = T.make('div', 'price');
+        var cur = T.make('i', '');
+        var num = T.make('span', '', '—');
+        price.appendChild(cur); price.appendChild(num);
+        var unit = T.make('div', 'unit');
+        inner.appendChild(top); inner.appendChild(price); inner.appendChild(unit);
+        t.appendChild(inner);
+        el('tiles').appendChild(t);
+        tiles[karat] = { box: t, cur: cur, num: num, buy: buy, buyNum: buyNum, unit: unit, shown: null };
+        order.push(karat);
+        return tiles[karat];
+      }
+
+      function fit(p) {
+        var box = p.num.parentNode;
+        box.style.fontSize = '';
+        var size = 14;
+        while (box.scrollWidth > box.clientWidth && size > 6) { size -= 0.5; box.style.fontSize = size + 'vh'; }
+      }
+
+      function render(data) {
+        el('shop').firstChild.textContent = data.shop_name || 'Nusky Jewellers';
+        el('sub').textContent = data.subtitle || '';
+        el('unit').textContent = 'Gold price, ' + T.unitLabel(data);
+        for (var i = 0; i < data.rates.length; i++) {
+          var r = data.rates[i];
+          var p = tiles[r.karat] || tile(r.karat);
+          var sell = T.unitValue(r.sell_rate, data);
+          var buy = T.unitValue(r.buy_rate, data);
+          p.cur.textContent = sell > 0 ? (data.currency || '') : '';
+          p.buyNum.textContent = T.price(buy);
+          p.buy.className = data.show_buy && buy > 0 ? 'buy' : 'buy hide';
+          p.unit.textContent = 'We sell at';
+          if (p.shown !== sell) {
+            p.num.textContent = T.price(sell);
+            fit(p);
+            if (p.shown) { p.num.className = ''; void p.num.offsetWidth; p.num.className = 'swap'; }
+            else T.roll(p.num, 0, sell, 1400);
+            p.shown = sell;
+          }
+        }
+        var list = [];
+        if (data.message) list.push(['Offer', data.message]);
+        for (var n = 0; n < (data.points || []).length; n++) list.push([data.points[n][0], data.points[n][1]]);
+        var key = JSON.stringify(list);
+        if (seen.notices !== key) {
+          seen.notices = key;
+          notices = list;
+          noticeAt = -1;
+          var box = el('notice');
+          box.innerHTML = '';
+          for (var m = 0; m < list.length; m++) {
+            var d = T.make('div', '');
+            d.appendChild(T.make('b', '', list[m][0]));
+            d.appendChild(document.createTextNode(list[m][1]));
+            box.appendChild(d);
+          }
+          nextNotice();
+        }
+        var phone = el('phone');
+        phone.innerHTML = '';
+        if (data.phone) { phone.appendChild(T.make('b', '', 'Contact us')); phone.appendChild(document.createTextNode(data.phone)); }
+        phone.className = data.phone ? 'phone' : 'phone hide';
+      }
+
+      // the footer shows one line at a time, fading between the offer and the selling points
+      function nextNotice() {
+        var box = el('notice');
+        if (!box.children.length) return;
+        noticeAt = (noticeAt + 1) % box.children.length;
+        for (var i = 0; i < box.children.length; i++) box.children[i].className = i === noticeAt ? 'on' : '';
+      }
+      setInterval(nextNotice, 7000);
+
+      // a soft highlight moves from tile to tile
+      setInterval(function () {
+        if (!order.length) return;
+        if (lit >= 0) tiles[order[lit]].box.className = 'tile';
+        lit = (lit + 1) % order.length;
+        tiles[order[lit]].box.className = 'tile lit';
+      }, 4000);
+
+      T.start(render, el('offline'), 'tiles');
+    })();
+  </script>
+</body>
+</html>

@@ -556,4 +556,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: .6rem; padding: .
 .sw-exchange { background: #050505 repeating-linear-gradient(180deg, transparent 0 7px, rgba(255,179,0,.35) 7px 9px); border-color: #ffb300 !important; }
 .sw-spotlight { background: radial-gradient(circle at 50% 50%, #f6dc8d 0 12%, rgba(246,220,141,0) 13%), conic-gradient(from 0deg, #1a1205, #3a2a0a, #1a1205, #3a2a0a, #1a1205); }
 .sw-solid { background: linear-gradient(180deg, #141416 0 18%, #d9a93a 18% 24%, #0b0b0c 24% 82%, #d9a93a 82%); }
+.sw-tiles { background: linear-gradient(90deg, #1a1a1e 0 48%, #0f0f11 48% 52%, #1a1a1e 52%), #0f0f11; box-shadow: inset 0 -6px 0 -3px #d9a93a; }
+.sw-split { background: linear-gradient(90deg, #d9a93a 0 42%, #121214 42%); }
+.sw-paper { background: linear-gradient(180deg, #f4f3ef 0 70%, #141416 70% 78%, #f4f3ef 78%); border-color: #d8d4c8 !important; }
 .sw-boutique { background: linear-gradient(135deg, #faf6ee 60%, #efe6d1); box-shadow: inset 0 -10px 0 -8px #9a7320; }

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gold price today</title>
+  <link rel="icon" href="data:,">
+  <!-- "Paper" TV design: light and bold, like a well-set poster. Four columns, one per karat, heavy black type, a little gold. -->
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; background: #f4f3ef; overflow: hidden; }
+    body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; color: #141416; cursor: none; font-variant-numeric: tabular-nums; }
+    .hide { display: none !important; }
+    .screen { height: 100vh; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; padding: 4vh 3.4vw 3vh; }
+
+    header { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: flex-end; align-items: flex-end; padding-bottom: 2vh; border-bottom: 1vh solid #141416; animation: fade 1s ease both; }
+    h1 { margin: 0; font-size: 7.4vh; font-weight: 900; letter-spacing: -.01em; line-height: .95; }
+    h1 small { display: block; margin-top: 1.2vh; font-size: 2.5vh; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #b8862b; }
+    .clock { text-align: right; line-height: 1; white-space: nowrap; }
+    .clock b { display: block; font-size: 6.6vh; font-weight: 900; letter-spacing: -.01em; }
+    .clock b small { font-size: 2.3vh; font-weight: 800; margin-left: .5vw; color: #b8862b; }
+    .clock > span { display: block; margin-top: 1vh; font-size: 2.3vh; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #6b665d; }
+    .title { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: baseline; align-items: baseline; padding: 2.4vh 0 0; animation: fade 1s ease .2s both; }
+    .title h2 { margin: 0; font-size: 4.6vh; font-weight: 900; letter-spacing: -.01em; }
+    .title span { font-size: 2.3vh; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #b8862b; }
+    .title .line { -webkit-flex: 1; flex: 1; height: .35vh; margin: 0 2vw; background: #e4e1d8; position: relative; overflow: hidden; }
+    .title .line:after { content: ''; position: absolute; top: 0; bottom: 0; left: -30%; width: 30%; background: #b8862b; animation: sweep 10s ease-in-out infinite; }
+    @keyframes sweep { 0%, 60% { left: -30%; } 100% { left: 100%; } }
+
+    .cols { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex; margin: 2vh 0 0; border-top: 1px solid #141416; border-bottom: 1vh solid #141416; }
+    .col { -webkit-flex: 1; flex: 1; min-width: 0; padding: 3vh 1.6vw 3vh 0; margin-right: 1.6vw; border-right: 1px solid #d8d4c8; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; animation: rise .8s cubic-bezier(.2, .8, .2, 1) both; }
+    .col:nth-child(2) { animation-delay: .1s; } .col:nth-child(3) { animation-delay: .2s; } .col:nth-child(4) { animation-delay: .3s; }
+    .col:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+    .col .k { font-size: 12vh; font-weight: 900; line-height: .9; letter-spacing: -.03em; }
+    .col .k small { display: block; margin-top: 1.2vh; font-size: 2.3vh; font-weight: 700; letter-spacing: .4vh; color: #b8862b; }
+    .col .label { margin-top: auto; font-size: 2.1vh; font-weight: 700; letter-spacing: .25em; text-transform: uppercase; color: #6b665d; }
+    .col .price { margin-top: .8vh; font-size: 7.4vh; font-weight: 900; line-height: 1; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; transition: opacity .5s, filter .5s; }
+    .col .price i { font-style: normal; font-size: .42em; font-weight: 800; color: #b8862b; margin-right: .5vw; vertical-align: .55em; }
+    .col .price.soft { opacity: .1; filter: blur(5px); }
+    .col .buy { margin-top: 1.2vh; font-size: 2.6vh; font-weight: 700; color: #6b665d; }
+    .col .buy b { color: #141416; margin-left: .5vw; font-weight: 800; }
+
+    footer { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; padding-top: 2.4vh; animation: fade 1s ease .6s both; }
+    .points { font-size: 2.2vh; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #141416; line-height: 1.6; }
+    .points .pt { display: inline-block; white-space: nowrap; margin-right: 2.4vw; }
+    .points .pt:before { content: ''; display: inline-block; width: 1vh; height: 1vh; background: #b8862b; margin-right: .8vw; vertical-align: middle; }
+    .points .pt span { color: #6b665d; margin-left: .5vw; }
+    .phone { -webkit-flex: none; flex: none; margin-left: 2vw; font-size: 3.4vh; font-weight: 900; white-space: nowrap; }
+    .phone b { display: block; font-size: 2vh; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #b8862b; }
+    .offer { -webkit-flex: none; flex: none; margin-top: 1.6vh; padding: 1.4vh 1.6vw; background: #141416; color: #f4f3ef; font-size: 2.9vh; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: fade 1s ease .8s both; }
+    .offer b { color: #d9a93a; letter-spacing: .25em; text-transform: uppercase; font-size: 2.1vh; margin-right: 1.2vw; }
+    @keyframes rise { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .offline { position: fixed; right: 1vw; bottom: 1vh; font-size: 1.8vh; color: #6b665d; display: none; }
+    @media (prefers-reduced-motion: reduce) { *, *:before, *:after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <header>
+      <h1 id="shop">Nusky Jewellers<small id="sub"></small></h1>
+      <div class="clock"><b><span id="hm"></span><small id="ap"></small></b><span id="date"></span></div>
+    </header>
+    <div class="title"><h2>Gold price today</h2><div class="line"></div><span id="unit"></span></div>
+    <div class="cols" id="cols"></div>
+    <footer><div class="points" id="points"></div><div class="phone hide" id="phone"></div></footer>
+    <div class="offer hide" id="offer"></div>
+  </div>
+  <div class="offline" id="offline">Reconnecting to the shop server</div>
+
+  <script src="/js/tv-common.js"></script>
+  <script>
+    (function () {
+      var T = window.TV;
+      var el = function (id) { return document.getElementById(id); };
+      var cols = {};
+      var seen = {};
+
+      T.clock(function (c) {
+        el('hm').textContent = c.hh + ':' + c.mm;
+        el('ap').textContent = c.ampm;
+        el('date').textContent = c.day + ' ' + c.dom + ' ' + c.month + ' ' + c.year;
+      });
+
+      function col(karat) {
+        var c = T.make('div', 'col');
+        var k = T.make('div', 'k', karat + 'K');
+        k.appendChild(T.make('small', '', 'Fineness ' + (T.FINENESS[karat] || '')));
+        var label = T.make('div', 'label', 'We sell at');
+        var price = T.make('div', 'price');
+        var cur = T.make('i', '');
+        var num = T.make('span', '', '—');
+        price.appendChild(cur); price.appendChild(num);
+        var buy = T.make('div', 'buy hide', 'We buy at');
+        var buyNum = T.make('b', '');
+        buy.appendChild(buyNum);
+        c.appendChild(k); c.appendChild(label); c.appendChild(price); c.appendChild(buy);
+        el('cols').appendChild(c);
+        cols[karat] = { price: price, cur: cur, num: num, buy: buy, buyNum: buyNum, shown: null };
+        return cols[karat];
+      }
+
+      function fit(p) {
+        p.price.style.fontSize = '';
+        var size = 7.4;
+        while (p.price.scrollWidth > p.price.clientWidth && size > 3.5) { size -= 0.3; p.price.style.fontSize = size + 'vh'; }
+      }
+
+      // A price changes by melting away and settling back.
+      function settle(p, value) {
+        if (T.calm || !p.shown) { p.num.textContent = T.price(value); fit(p); return; }
+        p.price.className = 'price soft';
+        setTimeout(function () { p.num.textContent = T.price(value); fit(p); p.price.className = 'price'; }, 550);
+      }
+
+      function render(data) {
+        el('shop').firstChild.textContent = data.shop_name || 'Nusky Jewellers';
+        el('sub').textContent = data.subtitle || '';
+        el('unit').textContent = T.unitLabel(data);
+        for (var i = 0; i < data.rates.length; i++) {
+          var r = data.rates[i];
+          var p = cols[r.karat] || col(r.karat);
+          var sell = T.unitValue(r.sell_rate, data);
+          var buy = T.unitValue(r.buy_rate, data);
+          p.cur.textContent = sell > 0 ? (data.currency || '') : '';
+          p.buyNum.textContent = T.price(buy);
+          p.buy.className = data.show_buy && buy > 0 ? 'buy' : 'buy hide';
+          if (p.shown !== sell) { settle(p, sell); p.shown = sell; }
+        }
+        var key = JSON.stringify(data.points);
+        if (seen.points !== key) {
+          seen.points = key;
+          var box = el('points');
+          box.innerHTML = '';
+          for (var n = 0; n < (data.points || []).length; n++) {
+            var pt = T.make('span', 'pt', data.points[n][0]);
+            if (data.points[n][1]) pt.appendChild(T.make('span', '', data.points[n][1]));
+            box.appendChild(pt);
+          }
+        }
+        var phone = el('phone');
+        phone.innerHTML = '';
+        if (data.phone) { phone.appendChild(T.make('b', '', 'Contact us')); phone.appendChild(document.createTextNode(data.phone)); }
+        phone.className = data.phone ? 'phone' : 'phone hide';
+        var offer = el('offer');
+        offer.innerHTML = '';
+        if (data.message) { offer.appendChild(T.make('b', '', 'Offer')); offer.appendChild(document.createTextNode(data.message)); }
+        offer.className = data.message ? 'offer' : 'offer hide';
+      }
+
+      T.start(render, el('offline'), 'paper');
+    })();
+  </script>
+</body>
+</html>

@@ -97,6 +97,9 @@
     // ----- design -----
     const DESIGNS = [
       ['solid', 'Solid', 'Calm and clear: a flat dark board, very large prices, a gold offer band. Only quiet movement.'],
+      ['tiles', 'Tiles', 'Four solid squares, one per karat, each with an enormous price. A soft highlight moves from tile to tile.'],
+      ['split', 'Split', 'A solid gold panel featuring the 22K price, beside a dark list of every karat.'],
+      ['paper', 'Paper', 'Light and bold like a well-set poster: four columns, heavy black type, a little gold.'],
       ['royal', 'Royal gold', 'Black and gold with the photo beside the prices. Light sweeps over the karat tabs; prices count up.'],
       ['cinema', 'Cinema', 'Your photos fill the whole screen with slow camera moves; prices float over them in glass cards.'],
       ['exchange', 'Exchange', 'A trading-floor board: flipping digits, up and down arrows against the previous rate, a scrolling LED line.'],
