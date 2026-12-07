@@ -1,0 +1,8 @@
+---
+# cPanel "Deploy HEAD Commit": the app runs straight from this repository folder,
+# so deploying only has to tell the Node.js app to restart on the new code.
+deployment:
+  tasks:
+    - export APPDIR=/home/regalhwl/nusky-app
+    - /bin/mkdir -p $APPDIR/tmp
+    - /bin/touch $APPDIR/tmp/restart.txt
