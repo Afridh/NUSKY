@@ -266,9 +266,11 @@
       receipt_footer: input('receipt_footer', 300), country_code: input('country_code', 5), sms_gateway_url: input('sms_gateway_url', 500),
     };
     const cashierRate = h('input', { type: 'checkbox', checked: s.cashier_edit_rate === '1' });
+    const rateUnitSel = h('select', { value: s.rate_unit === 'gram' ? 'gram' : 'pavan' },
+      h('option', { value: 'pavan', text: 'Per pavan (8 grams)' }), h('option', { value: 'gram', text: 'Per gram' }));
     const save = h('button', { class: 'btn primary', type: 'button' }, 'Save shop details');
     save.addEventListener('click', busy(save, async () => {
-      const body = { cashier_edit_rate: cashierRate.checked ? '1' : '0' };
+      const body = { cashier_edit_rate: cashierRate.checked ? '1' : '0', rate_unit: rateUnitSel.value };
       for (const [key, el] of Object.entries(f)) body[key] = el.value;
       NJ.state.settings = await api('PUT', '/api/settings', body);
       toast('Shop details saved', 'good');
@@ -307,6 +309,7 @@
           field('Line at the bottom of bills', f.receipt_footer),
           field('Country calling code', f.country_code, 'Used for WhatsApp links. 94 is Sri Lanka, 974 Qatar, 971 UAE.'),
           field('SMS gateway address (optional)', f.sms_gateway_url, 'From your SMS provider. Put {to} where the phone number goes and {message} where the text goes.'),
+          field('Gold rates are typed and shown', rateUnitSel, 'Bills still work out each item from its weight.'),
           h('label', { class: 'check' }, cashierRate, h('span', null, 'Cashiers can change the rate on a bill or voucher. When off, only managers and admins can.')),
           save),
         h('div', { class: 'panel' }, h('h2', { text: 'Backup' }),

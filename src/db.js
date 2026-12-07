@@ -203,6 +203,7 @@ const DEFAULT_SETTINGS = {
   receipt_footer: 'Thank you for shopping with Nusky Jewellers.',
   country_code: '94',
   cashier_edit_rate: '0',
+  rate_unit: 'pavan',
   tv_message: 'Welcome to Nusky Jewellers',
   tv_show_pavan: '0',
   tv_show_buy: '0',

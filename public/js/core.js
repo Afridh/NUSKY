@@ -74,6 +74,11 @@ const NJ = {
     const n = Number(input.value);
     return Number.isFinite(n) ? n : 0;
   };
+  // Rates are stored per gram; the shop types and reads them per pavan (8 g) unless Settings says per gram.
+  const rateUnit = () => (NJ.state.settings.rate_unit === 'gram'
+    ? { factor: 1, name: 'per gram', short: 'g' }
+    : { factor: 8, name: 'per pavan (8 g)', short: 'pavan' });
+  const shownRate = (perGram) => r2(Number(perGram || 0) * rateUnit().factor);
   const rateFor = (karat) => NJ.state.rates.find((r) => r.karat === Number(karat)) || { sell_rate: 0, buy_rate: 0 };
   const branchName = (id) => (NJ.state.branches.find((b) => b.id === id) || { name: 'Unknown branch' }).name;
   const canManage = () => NJ.state.me && NJ.state.me.role !== 'cashier';
@@ -317,8 +322,8 @@ const NJ = {
     const changed = (r) => shownRates[r.karat] !== undefined && shownRates[r.karat] !== r.sell_rate;
     for (const strip of document.querySelectorAll('.ratestrip')) {
       strip.replaceChildren(...NJ.state.rates.map((r) =>
-        h('div', { class: changed(r) ? 'tick' : '', title: `Selling ${money(r.sell_rate)} per gram, buying ${money(r.buy_rate)}` },
-          hallmark(r.karat), h('span', { text: plain(r.sell_rate) }))));
+        h('div', { class: changed(r) ? 'tick' : '', title: `Selling ${money(shownRate(r.sell_rate))} ${rateUnit().name}, buying ${money(shownRate(r.buy_rate))}` },
+          hallmark(r.karat), h('span', { text: plain(shownRate(r.sell_rate)) }))));
     }
     shownRates = Object.fromEntries(NJ.state.rates.map((r) => [r.karat, r.sell_rate]));
   }
@@ -553,6 +558,7 @@ const NJ = {
   Object.assign(NJ, {
     h, api, plain, money, grams, dateTime, timeOnly, today, r2, val, rateFor, branchName, canManage, canEditRate,
     hallmark, karatSelect, field, toast, fail, modal, confirmBox, printNode, busy, customerForm, customerPicker,
+    rateUnit, shownRate,
     onLeave, listen, setUnread, renderShell, route, start, rollTo, replay, initials, calmMotion, renderRateStrip, renderPresence,
   });
 })();

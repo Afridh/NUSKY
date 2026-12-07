@@ -204,11 +204,13 @@
   // ----- gold rates -----
   NJ.pages['/rates'] = async (page) => {
     const editable = canManage();
+    const unit = NJ.rateUnit();
+    const shown = (perGram) => (perGram ? NJ.shownRate(perGram) : '');
     const inputs = {};
     const body = h('tbody', null, NJ.state.rates.map((r) => {
       inputs[r.karat] = {
-        sell: h('input', { type: 'number', step: '0.01', min: '0', value: r.sell_rate || '', disabled: !editable, 'aria-label': `${r.karat}K selling rate` }),
-        buy: h('input', { type: 'number', step: '0.01', min: '0', value: r.buy_rate || '', disabled: !editable, 'aria-label': `${r.karat}K buying rate` }),
+        sell: h('input', { type: 'number', step: '0.01', min: '0', value: shown(r.sell_rate), disabled: !editable, 'aria-label': `${r.karat}K selling rate` }),
+        buy: h('input', { type: 'number', step: '0.01', min: '0', value: shown(r.buy_rate), disabled: !editable, 'aria-label': `${r.karat}K buying rate` }),
       };
       return h('tr', null, h('td', null, hallmark(r.karat)), h('td', null, inputs[r.karat].sell), h('td', null, inputs[r.karat].buy),
         h('td', { class: 'muted small', text: r.updated_at ? `Changed ${dateTime(r.updated_at)}` : 'Not set yet' }));
@@ -220,7 +222,7 @@
       const rows = await api('GET', '/api/rates/history');
       history.replaceChildren(...(rows.length
         ? rows.map((r) => h('tr', null, h('td', { class: 'nowrap', text: dateTime(r.created_at) }), h('td', null, hallmark(r.karat)),
-          h('td', { class: 'right', text: plain(r.sell_rate) }), h('td', { class: 'right', text: plain(r.buy_rate) }), h('td', { text: r.user_name || '' })))
+          h('td', { class: 'right', text: plain(NJ.shownRate(r.sell_rate)) }), h('td', { class: 'right', text: plain(NJ.shownRate(r.buy_rate)) }), h('td', { text: r.user_name || '' })))
         : [h('tr', null, h('td', { colspan: '5', class: 'empty', text: 'No rate changes yet.' }))]));
     }
     function fillFrom24() {
@@ -235,7 +237,7 @@
     }
     save.addEventListener('click', busy(save, async () => {
       await api('PUT', '/api/rates', {
-        rates: NJ.state.karats.map((k) => ({ karat: k, sell_rate: val(inputs[k].sell), buy_rate: val(inputs[k].buy) })),
+        rates: NJ.state.karats.map((k) => ({ karat: k, sell_rate: val(inputs[k].sell) / unit.factor, buy_rate: val(inputs[k].buy) / unit.factor })),
       });
       toast('Rates updated on every counter and the shop TV', 'good');
       loadHistory().catch(fail);
@@ -243,9 +245,9 @@
 
     page.append(
       h('div', { class: 'panel', style: 'max-width:760px' },
-        h('p', { class: 'muted', text: `Rates are per gram (${NJ.state.settings.currency}). Every counter and the shop TV change the moment you update.` }),
+        h('p', { class: 'muted', text: `Type each price ${unit.name} (${NJ.state.settings.currency}). Bills work out each item from its weight. Every counter and the shop TV change the moment you update.` }),
         h('div', { class: 'scroll' }, h('table', null,
-          h('thead', null, h('tr', null, h('th', null, 'Karat'), h('th', null, 'We sell at'), h('th', null, 'We buy at'), h('th'))), body)),
+          h('thead', null, h('tr', null, h('th', null, 'Karat'), h('th', null, `We sell at, ${unit.name}`), h('th', null, `We buy at, ${unit.name}`), h('th'))), body)),
         editable
           ? h('div', { class: 'row', style: 'margin-top:1rem' },
             h('button', { class: 'btn fit', type: 'button', onclick: fillFrom24 }, 'Work out 22K, 21K and 18K from 24K'), h('span'), h('div', { class: 'fit' }, save))

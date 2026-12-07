@@ -40,8 +40,8 @@
     const board = h('div', { class: 'board' });
     function renderBoard() {
       board.replaceChildren(...NJ.state.rates.map((r) => h('div', null, hallmark(r.karat),
-        h('small', { text: 'We sell at' }), h('div', { class: 'sell', text: plain(r.sell_rate) }),
-        h('div', { class: 'buy', text: `We buy at ${plain(r.buy_rate)}` }))));
+        h('small', { text: 'We sell at' }), h('div', { class: 'sell', text: plain(NJ.shownRate(r.sell_rate)) }),
+        h('div', { class: 'buy', text: `We buy at ${plain(NJ.shownRate(r.buy_rate))}` }))));
     }
     renderBoard();
     listen('nj:rates', () => { renderBoard(); load().catch(fail); });
@@ -155,7 +155,7 @@
       rollTo(big, s.sales.total, money);
     }
 
-    page.append(tabs, h('p', { class: 'muted', text: `Rates are per gram (${NJ.state.settings.currency}).` }), board, body);
+    page.append(tabs, h('p', { class: 'muted', text: `Rates are ${NJ.rateUnit().name} (${NJ.state.settings.currency}).` }), board, body);
     await load();
     const timer = setInterval(() => load().catch(() => {}), 60000); // keeps the figures fresh on a counter left on this page
     onLeave(() => clearInterval(timer));

@@ -18,6 +18,8 @@ const RAW = Symbol('raw-response');
 
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const r3 = (n) => Math.round((Number(n) + Number.EPSILON) * 1000) / 1000;
+// Rates are kept per gram to 4 decimals, so a price typed per pavan (8 g) comes back exactly.
+const r4 = (n) => Math.round((Number(n) + Number.EPSILON) * 10000) / 10000;
 const pad6 = (n) => String(n).padStart(6, '0');
 
 function num(value, label, { min = -Infinity, max = 1e12, int = false } = {}) {
@@ -429,8 +431,8 @@ add('PUT', '/api/rates', ['admin', 'manager'], ({ body, user }) => {
   if (!list.length) throw bad('No rates were sent.');
   const cleaned = list.map((r) => {
     const karat = karatOf(r.karat);
-    const sell = r2(num(r.sell_rate, `${karat}K selling rate`, { min: 0 }));
-    const buy = r2(num(r.buy_rate, `${karat}K buying rate`, { min: 0 }));
+    const sell = r4(num(r.sell_rate, `${karat}K selling rate`, { min: 0 }));
+    const buy = r4(num(r.buy_rate, `${karat}K buying rate`, { min: 0 }));
     if (buy > sell && sell > 0) {
       throw bad(`${karat}K buying rate is higher than its selling rate. Check the two numbers.`);
     }
@@ -1349,6 +1351,7 @@ add('PUT', '/api/settings', ['admin'], ({ body }) => {
       if (key === 'tv_theme' && !TV_THEMES.includes(value)) throw bad('That TV design does not exist.');
       if (key === 'cashier_edit_rate' || key === 'tv_show_pavan' || key === 'tv_show_buy') value = value === '1' || value === 'true' ? '1' : '0';
       if (key === 'country_code') value = value.replace(/\D/g, '');
+      if (key === 'rate_unit' && value !== 'gram' && value !== 'pavan') throw bad('Rates are entered per gram or per pavan.');
       if (key === 'shop_name' && !value) throw bad('The shop name cannot be empty.');
       if (key === 'sms_gateway_url' && value && !/^https?:\/\//i.test(value)) throw bad('The SMS gateway address must start with http:// or https://');
       set.run(key, value);
