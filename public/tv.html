@@ -553,9 +553,10 @@
       setInterval(tick, 5000);
       dust();
       load();
-      setInterval(load, 20000); // safety net; live updates below make changes instant
+      var miniature = /[?&]preview=1/.test(window.location.search); // on the Shop TV page: no live connection
+      if (!miniature) setInterval(load, 20000); // safety net; live updates below make changes instant
 
-      if (window.EventSource) {
+      if (window.EventSource && !miniature) {
         var stream = new EventSource('/api/tv/events');
         var onUpdate = function () { load(); };
         stream.addEventListener('rates', onUpdate);

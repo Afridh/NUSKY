@@ -71,6 +71,7 @@
       xhr.send();
     }
     load();
+    if (/[?&]preview=1/.test(window.location.search)) return; // a miniature on the Shop TV page: one look is enough
     setInterval(load, 20000);
     if (window.EventSource) {
       var stream = new EventSource('/api/tv/events');

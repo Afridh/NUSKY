@@ -117,9 +117,14 @@
           frame.src = `/tv?theme=${id}`;
         },
       }),
-      h('span', { class: `swatch sw-${id}` }), h('b', { text: name }), h('small', { text: note }))));
-    const demoLinks = h('p', { class: 'small muted' }, 'To show a design on the TV without changing the setting, open: ',
-      DESIGNS.map(([id, name], i) => [i ? ', ' : '', h('a', { href: `/tv?theme=${id}`, target: '_blank', rel: 'noopener', text: name })]));
+      h('span', { class: 'shot' }, h('iframe', { src: `/tv?theme=${id}&preview=1`, title: `${name} TV design`, loading: 'lazy', tabindex: '-1', 'aria-hidden': 'true' })),
+      h('b', null, name, h('span', { class: 'chosen-tag', text: 'Selected' })), h('small', { text: note }),
+      h('a', { class: 'small', href: `/tv?theme=${id}`, target: '_blank', rel: 'noopener', onclick: (e) => e.stopPropagation() }, 'Open full screen'))));
+    // Each miniature is a full 1920x1080 TV page shrunk to fit its card.
+    const fitShots = () => { for (const shot of designs.querySelectorAll('.shot')) shot.style.setProperty('--s', String(shot.clientWidth / 1920)); };
+    if (window.ResizeObserver) new ResizeObserver(fitShots).observe(designs);
+    setTimeout(fitShots, 0);
+    const demoLinks = h('p', { class: 'small muted', text: 'Click a screen to pick it, then press "Update the TV" below. "Open full screen" shows that design on its own, for showing a customer or trying it on the TV, without changing the setting.' });
 
     const subtitle = h('input', { type: 'text', maxlength: 80, value: tv.subtitle || '', placeholder: 'For example: Colombo 03' });
     const message = h('input', { type: 'text', maxlength: 300, value: tv.message || '' });
