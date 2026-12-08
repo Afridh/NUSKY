@@ -234,9 +234,17 @@
     }));
     // ----- automatic updates from a gold price service -----
     let auto = null;
-    if (editable) { try { auto = await api('GET', '/api/ounce/auto'); } catch { /* server on older code */ } }
+    // Accepts both the current answer and the one from the previous server version (hours, not seconds),
+    // so a server that has not been restarted yet cannot break this page.
+    const fromServer = (st) => ({
+      ...st,
+      providers: st.providers || [],
+      seconds: st.seconds || (st.hours || 8) * 3600,
+      interval_choices: st.interval_choices || (st.hour_choices || [1, 2, 4, 6, 8, 12, 24]).map((n) => n * 3600),
+    });
+    if (editable) { try { auto = fromServer(await api('GET', '/api/ounce/auto')); } catch { /* server on older code */ } }
     const autoBox = h('div', { class: 'autooz' });
-    if (auto) {
+    if (auto) try {
       const SIGNUP = { goldapi: 'https://www.goldapi.io', metalsdev: 'https://metals.dev', metalpriceapi: 'https://metalpriceapi.com' };
       const prov = h('select', { value: auto.provider }, h('option', { value: 'off', text: 'Off: I type it myself' }), auto.providers.map((p) => h('option', { value: p.id, text: p.name })));
       const key = h('input', { type: 'password', autocomplete: 'off', placeholder: auto.key_set ? 'Saved. Paste a new key to replace it' : 'Paste the key from your account' });
@@ -249,9 +257,10 @@
       const saveAuto = h('button', { class: 'btn', type: 'button' }, 'Save');
       const now = h('button', { class: 'btn primary', type: 'button' }, 'Update now');
       let saved = auto.provider; // what the server has, as opposed to what is picked on screen
-      const showStatus = (st, fromServer = true) => {
+      const showStatus = (answer, isSaved = true) => {
+        const st = fromServer(answer);
         auto = st;
-        if (fromServer) saved = st.provider;
+        if (isSaved) saved = st.provider;
         key.placeholder = st.key_set ? 'Saved. Paste a new key to replace it' : 'Paste the key from your account';
         status.className = 'small ' + (st.error ? 'oz-bad' : 'muted');
         status.textContent = st.provider === 'off' ? 'Automatic updating is off.'
@@ -266,12 +275,12 @@
       };
       prov.addEventListener('change', () => showStatus(prov.value === saved ? { ...auto, provider: saved } : { ...auto, provider: prov.value, error: null, checked_at: null }, false));
       saveAuto.addEventListener('click', busy(saveAuto, async () => {
-        showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, seconds: Number(hours.value), key: key.value }));
+        showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, seconds: Number(hours.value), hours: Number(hours.value) / 3600, key: key.value }));
         key.value = '';
         toast(prov.value === 'off' ? 'Automatic ounce rate turned off' : 'Automatic ounce rate saved', 'good');
       }));
       now.addEventListener('click', busy(now, async () => {
-        if (key.value.trim() || prov.value !== saved || hours.value !== String(auto.seconds)) { showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, seconds: Number(hours.value), key: key.value })); key.value = ''; }
+        if (key.value.trim() || prov.value !== saved || hours.value !== String(auto.seconds)) { showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, seconds: Number(hours.value), hours: Number(hours.value) / 3600, key: key.value })); key.value = ''; }
         const r = await api('POST', '/api/ounce/refresh');
         showStatus(r.status);
         if (r.ok) {
@@ -295,6 +304,8 @@
         signup,
         h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'fit' }, saveAuto), h('div', { class: 'fit' }, now), h('span')),
         status);
+    } catch (err) {
+      autoBox.replaceChildren(h('p', { class: 'small oz-bad', text: 'The automatic update settings could not be shown. Restart the app on the server so it runs the latest version.' }));
     }
 
     const ounceBox = h('div', { class: 'panel', style: 'max-width:760px' },
