@@ -219,7 +219,9 @@
     const history = h('tbody');
 
     // ----- world gold price per troy ounce -----
-    const oz = await api('GET', '/api/ounce');
+    // The ounce rate is extra: if it cannot be read (say the server is still on older code), the karat rates still work.
+    let oz = { rate: null, currency: 'US$', show_on_tv: true };
+    try { oz = await api('GET', '/api/ounce'); } catch { /* shown empty */ }
     const ozRate = h('input', { type: 'number', step: '0.01', min: '0', value: oz.rate || '', disabled: !editable, placeholder: 'For example 2650.40', 'aria-label': 'Gold ounce rate' });
     const ozCur = h('input', { type: 'text', maxlength: 10, value: oz.currency || 'US$', disabled: !editable, 'aria-label': 'Ounce rate currency' });
     const ozTv = h('input', { type: 'checkbox', checked: !!oz.show_on_tv, disabled: !editable });
