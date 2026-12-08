@@ -175,15 +175,15 @@
             shown[r.karat] = sell;
           }
         }
-        var pts = JSON.stringify([data.points, data.phone]);
+        var pts = JSON.stringify([data.display_points, data.phone]);
         if (seen.points !== pts) {
           seen.points = pts;
           var list = el('points');
           list.innerHTML = '';
-          for (var n = 0; n < (data.points || []).length; n++) {
+          for (var n = 0; n < (data.display_points || []).length; n++) {
             var li = T.make('li', '');
-            li.appendChild(T.make('b', '', data.points[n][0]));
-            li.appendChild(document.createTextNode(data.points[n][1]));
+            li.appendChild(T.make('b', '', data.display_points[n][0]));
+            li.appendChild(document.createTextNode(data.display_points[n][1]));
             list.appendChild(li);
           }
           var contact = el('contact');

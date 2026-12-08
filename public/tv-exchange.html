@@ -194,7 +194,7 @@
         T.marquee(el('run1').parentNode, el('run1'), summary.join('      •      '), 14);
         var notice = [];
         if (data.message) notice.push(data.message);
-        for (var n = 0; n < (data.points || []).length; n++) notice.push(data.points[n][0] + (data.points[n][1] ? ': ' + data.points[n][1] : ''));
+        for (var n = 0; n < (data.display_points || []).length; n++) notice.push(data.display_points[n][0] + (data.display_points[n][1] ? ': ' + data.display_points[n][1] : ''));
         T.marquee(el('line2'), el('run2'), notice.join('      •      '), 18);
         var at = T.updatedAt(data);
         el('updated').textContent = at ? 'Updated ' + at : '';

@@ -218,6 +218,25 @@
     const save = h('button', { class: 'btn primary', type: 'button' }, 'Update rates');
     const history = h('tbody');
 
+    // ----- world gold price per troy ounce -----
+    const oz = await api('GET', '/api/ounce');
+    const ozRate = h('input', { type: 'number', step: '0.01', min: '0', value: oz.rate || '', disabled: !editable, placeholder: 'For example 2650.40', 'aria-label': 'Gold ounce rate' });
+    const ozCur = h('input', { type: 'text', maxlength: 10, value: oz.currency || 'US$', disabled: !editable, 'aria-label': 'Ounce rate currency' });
+    const ozTv = h('input', { type: 'checkbox', checked: !!oz.show_on_tv, disabled: !editable });
+    const ozWhen = h('small', { text: oz.updated_at ? `Changed ${dateTime(oz.updated_at)}` : 'Not set yet' });
+    const ozSave = h('button', { class: 'btn primary', type: 'button' }, 'Update ounce rate');
+    ozSave.addEventListener('click', busy(ozSave, async () => {
+      const saved = await api('PUT', '/api/ounce', { rate: ozRate.value, currency: ozCur.value, show_on_tv: ozTv.checked });
+      ozWhen.textContent = saved.updated_at ? `Changed ${dateTime(saved.updated_at)}` : 'Not set yet';
+      toast(saved.rate ? (ozTv.checked ? 'Ounce rate updated, and showing on the shop TV' : 'Ounce rate updated') : 'Ounce rate cleared', 'good');
+    }));
+    const ounceBox = h('div', { class: 'panel', style: 'max-width:760px' },
+      h('h2', { text: 'Gold ounce rate' }),
+      h('p', { class: 'muted small', text: 'The world gold price for one troy ounce (31.1 g), for customers who follow the market. It is shown for information only; bills use the karat rates above.' }),
+      h('div', { class: 'row' }, NJ.field('Price per ounce', ozRate), NJ.field('Currency', ozCur, 'For example US$ or Rs.')),
+      h('label', { class: 'check' }, ozTv, h('span', null, 'Show the ounce rate on the shop TV')),
+      editable ? h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'fit' }, ozSave), h('span', { class: 'muted' }, ozWhen)) : h('p', { class: 'muted' }, ozWhen));
+
     async function loadHistory() {
       const rows = await api('GET', '/api/rates/history');
       history.replaceChildren(...(rows.length
@@ -252,6 +271,7 @@
           ? h('div', { class: 'row', style: 'margin-top:1rem' },
             h('button', { class: 'btn fit', type: 'button', onclick: fillFrom24 }, 'Work out 22K, 21K and 18K from 24K'), h('span'), h('div', { class: 'fit' }, save))
           : h('p', { class: 'muted', style: 'margin-top:1rem', text: 'Only managers and admins can change rates.' })),
+      ounceBox,
       h('div', { class: 'panel scroll', style: 'max-width:760px' }, h('h2', { text: 'Rate changes' }), h('table', null,
         h('thead', null, h('tr', null, h('th', null, 'When'), h('th', null, 'Karat'), h('th', { class: 'right' }, 'Sell'), h('th', { class: 'right' }, 'Buy'), h('th', null, 'Changed by'))), history)));
     await loadHistory();

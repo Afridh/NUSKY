@@ -435,6 +435,7 @@ const NJ = {
       renderRateStrip();
       document.dispatchEvent(new CustomEvent('nj:rates'));
     });
+    stream.addEventListener('ounce', () => document.dispatchEvent(new CustomEvent('nj:ounce')));
     stream.addEventListener('presence', (e) => {
       NJ.state.online = JSON.parse(e.data);
       renderPresence();

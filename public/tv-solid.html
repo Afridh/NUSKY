@@ -173,16 +173,16 @@
           }
         }
         refit();
-        var key = JSON.stringify([data.points, data.phone]);
+        var key = JSON.stringify([data.display_points, data.phone]);
         if (seen.points !== key) {
           seen.points = key;
           var box = el('points');
           box.innerHTML = '';
           var left = T.make('div', '');
-          for (var n = 0; n < (data.points || []).length; n++) {
+          for (var n = 0; n < (data.display_points || []).length; n++) {
             var pt = T.make('span', 'pt');
-            pt.appendChild(T.make('b', '', data.points[n][0]));
-            pt.appendChild(document.createTextNode(data.points[n][1] || ''));
+            pt.appendChild(T.make('b', '', data.display_points[n][0]));
+            pt.appendChild(document.createTextNode(data.display_points[n][1] || ''));
             left.appendChild(pt);
           }
           box.appendChild(left);

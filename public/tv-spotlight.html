@@ -181,12 +181,12 @@
           spotlight(0);
           setInterval(function () { spotlight(current + 1); }, EVERY);
         }
-        var pts = JSON.stringify(d.points);
+        var pts = JSON.stringify(d.display_points);
         if (seen.points !== pts) {
           seen.points = pts;
           var box = el('points');
           box.innerHTML = '';
-          for (var n = 0; n < (d.points || []).length && n < 3; n++) box.appendChild(T.make('span', '', d.points[n][0]));
+          for (var n = 0; n < (d.display_points || []).length && n < 4; n++) box.appendChild(T.make('span', '', d.display_points[n][0]));
         }
         el('phone').textContent = d.phone || '';
         T.marquee(el('ticker'), el('run'), d.message || '', 14);

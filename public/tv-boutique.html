@@ -186,12 +186,12 @@
           it.b.textContent = 'we buy ' + T.price(buy);
           it.b.className = data.show_buy && buy > 0 ? 'b' : 'b hide';
         }
-        var pts = JSON.stringify(data.points);
+        var pts = JSON.stringify(data.display_points);
         if (seen.points !== pts) {
           seen.points = pts;
           var box = el('points');
           box.innerHTML = '';
-          for (var n = 0; n < (data.points || []).length; n++) box.appendChild(T.make('span', '', data.points[n][0] + (data.points[n][1] ? ', ' + data.points[n][1].toLowerCase() : '')));
+          for (var n = 0; n < (data.display_points || []).length; n++) box.appendChild(T.make('span', '', data.display_points[n][0] + (data.display_points[n][1] ? ', ' + data.display_points[n][1].toLowerCase() : '')));
         }
         el('phone').textContent = data.phone ? 'Call us on ' + data.phone : '';
         if (seen.message !== (data.message || '')) {

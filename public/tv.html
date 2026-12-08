@@ -70,6 +70,14 @@
     .ptitle div { -webkit-flex: 1; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; line-height: 1; }
     .ptitle b { display: block; font-size: 4.9vh; text-transform: uppercase; letter-spacing: .02em; }
     .ptitle span { display: block; font: 700 2.3vh 'Segoe UI', Roboto, Arial, sans-serif; letter-spacing: .04em; margin-top: .6vh; }
+    /* the world gold price per ounce sits where the gold bars are, when the shop shows it */
+    .ptitle .oz { -webkit-flex: none; flex: none; text-align: right; line-height: 1.05; white-space: nowrap; margin-left: 1vw; }
+    .ptitle .oz small { display: block; font: 700 1.9vh 'Segoe UI', Roboto, Arial, sans-serif; letter-spacing: .25em; text-transform: uppercase; color: #c9b98a; color: var(--soft); }
+    .ptitle .oz b { display: block; margin-top: .6vh; font: 800 3.6vh 'Segoe UI', Roboto, Arial, sans-serif; }
+    body.has-oz .ptitle svg { display: none; }
+    /* on the board layout the ounce sits in the middle of the heading row, so the two price headings keep their places */
+    body.layout-board.has-oz .ptitle .heads span:last-child { margin-right: 0; }
+    .ptitle .heads .oz { margin: 0; text-align: center; text-transform: none; letter-spacing: 0; }
     .ptitle svg { -webkit-flex: none; flex: none; height: 7.2vh; width: 9.2vh; animation: gem 4s ease-in-out infinite; }
     .prows { -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; min-height: 0; }
     .prow { position: relative; -webkit-flex: 1; flex: 1; display: -webkit-flex; display: flex; margin-bottom: 1.2vh; overflow: hidden;
@@ -214,6 +222,7 @@
         <div class="ptitle serif">
           <div><b class="gold">Gold price</b><span class="gold" id="unit"></span></div>
           <div class="heads gold"><span>We sell at</span><span>We buy at</span></div>
+          <div class="oz hide" id="oz"><small>Gold ounce</small><b class="gold" id="ozv"></b></div>
           <svg viewBox="0 0 72 56" stroke="#7a560f" stroke-width="1.500" stroke-linejoin="round"><path d="M22 6h20l5 13H17l5-13z" fill="#f6dc8d"/><path d="M17 19h30v6H17z" fill="#d9a93a"/><path d="M6 31h20l5 13H1l5-13z" fill="#f6dc8d"/><path d="M1 44h30v6H1z" fill="#d9a93a"/><path d="M46 31h20l5 13H41l5-13z" fill="#f6dc8d"/><path d="M41 44h30v6H41z" fill="#d9a93a"/></svg>
         </div>
         <div class="prows" id="rates"></div>
@@ -357,7 +366,7 @@
         box.innerHTML = '';
         for (var i = 0; i < points.length && i < 3; i++) {
           var item = make('div', 'pt');
-          item.appendChild(svg(ICONS[i]));
+          item.appendChild(svg(ICONS[i % ICONS.length]));
           var text = make('div', '');
           text.appendChild(make('b', '', points[i][0]));
           text.appendChild(make('span', '', points[i][1]));
@@ -451,6 +460,14 @@
         el('sub').textContent = data.subtitle || '';
         el('subwrap').className = data.subtitle ? 'sub' : 'sub hide';
         el('unit').textContent = (data.currency ? data.currency + ' ' : '') + (data.show_pavan ? 'per pavan (8 g)' : 'per gram');
+        var oz = data.ounce && data.ounce.show_on_tv ? data.ounce : null;
+        el('oz').className = oz ? 'oz' : 'oz hide';
+        var heads = document.querySelector('.ptitle .heads');
+        var ozBox = el('oz');
+        if (seen.theme === 'board') { if (ozBox.parentNode !== heads) heads.insertBefore(ozBox, heads.lastElementChild); }
+        else if (ozBox.parentNode === heads) heads.parentNode.insertBefore(ozBox, heads.nextSibling);
+        if (oz) el('ozv').textContent = oz.currency + ' ' + Number(oz.rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.body.className = document.body.className.replace(/ ?\bhas-oz\b/g, '') + (oz ? ' has-oz' : '');
         var times = data.show_pavan ? 8 : 1;
         var board = seen.theme === 'board';
         for (var i = 0; i < data.rates.length; i++) {

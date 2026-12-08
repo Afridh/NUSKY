@@ -155,7 +155,16 @@
       rollTo(big, s.sales.total, money);
     }
 
-    page.append(tabs, h('p', { class: 'muted', text: `Rates are ${NJ.rateUnit().name} (${NJ.state.settings.currency}).` }), board, body);
+    const ounceLine = h('p', { class: 'muted ounce-line' });
+    async function showOunce() {
+      try {
+        const oz = await api('GET', '/api/ounce');
+        ounceLine.replaceChildren(...(oz.rate ? ['World gold price ', h('b', { text: `${oz.currency} ${plain(oz.rate)}` }), ' per troy ounce'] : []));
+      } catch { /* optional */ }
+    }
+    showOunce();
+    listen('nj:ounce', showOunce);
+    page.append(tabs, h('p', { class: 'muted', text: `Rates are ${NJ.rateUnit().name} (${NJ.state.settings.currency}).` }), board, ounceLine, body);
     await load();
     const timer = setInterval(() => load().catch(() => {}), 60000); // keeps the figures fresh on a counter left on this page
     onLeave(() => clearInterval(timer));

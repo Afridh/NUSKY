@@ -134,7 +134,7 @@
         }
         var list = [];
         if (data.message) list.push(['Offer', data.message]);
-        for (var n = 0; n < (data.points || []).length; n++) list.push([data.points[n][0], data.points[n][1]]);
+        for (var n = 0; n < (data.display_points || []).length; n++) list.push([data.display_points[n][0], data.display_points[n][1]]);
         var key = JSON.stringify(list);
         if (seen.notices !== key) {
           seen.notices = key;

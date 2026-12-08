@@ -565,3 +565,7 @@ dialog footer { display: flex; justify-content: flex-end; gap: .6rem; padding: .
 .sw-split { background: linear-gradient(90deg, #d9a93a 0 42%, #121214 42%); }
 .sw-paper { background: linear-gradient(180deg, #f4f3ef 0 70%, #141416 70% 78%, #f4f3ef 78%); border-color: #d8d4c8 !important; }
 .sw-boutique { background: linear-gradient(135deg, #faf6ee 60%, #efe6d1); box-shadow: inset 0 -10px 0 -8px #9a7320; }
+
+.ounce-line { margin: -.4rem 0 1rem; }
+.ounce-line:empty { display: none; }
+.ounce-line b { color: var(--ink); }

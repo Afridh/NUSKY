@@ -283,6 +283,22 @@ async function main() {
   r = await admin('PUT', '/api/tv', { theme: 'royal' });
   assert.strictEqual(r.data.theme, 'royal');
 
+  // gold ounce rate: managers set it, the TV shows it first along the bottom, cashiers cannot change it
+  r = await cashier('PUT', '/api/ounce', { rate: 2650.4, currency: 'US$', show_on_tv: true });
+  assert.strictEqual(r.status, 403);
+  r = await admin('PUT', '/api/ounce', { rate: 'abc' });
+  assert.strictEqual(r.status, 400);
+  r = await admin('PUT', '/api/ounce', { rate: 2650.4, currency: 'US$', show_on_tv: true });
+  assert.strictEqual(r.data.rate, 2650.4);
+  r = await admin('GET', '/api/tv');
+  assert.deepStrictEqual(r.data.display_points[0], ['Gold ounce US$ 2,650.40', '']);
+  assert.strictEqual(r.data.points[0][0] !== 'Gold ounce US$ 2,650.40', true, 'the editable selling points are untouched');
+  r = await admin('PUT', '/api/ounce', { rate: 2650.4, currency: 'US$', show_on_tv: false });
+  r = await admin('GET', '/api/tv');
+  assert.ok(!r.data.display_points.some((p) => p[0].startsWith('Gold ounce')), 'hidden from the TV when switched off');
+  r = await cashier('GET', '/api/ounce');
+  assert.strictEqual(r.data.rate, 2650.4, 'everyone can read it');
+
   // TV slideshow pictures
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   r = await cashier('POST', '/api/tv/images', { data: png });

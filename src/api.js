@@ -174,6 +174,16 @@ function tvPoints(raw) {
   return [];
 }
 
+// The world gold price per troy ounce, as the shop last entered it.
+function ounceOf(s) {
+  const rate = Number(s.ounce_rate);
+  if (!(rate > 0)) return null;
+  return { rate, currency: s.ounce_currency || 'US$', updated_at: s.ounce_updated_at || null, show_on_tv: s.tv_show_ounce === '1' };
+}
+function formatOunce(n) {
+  return Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 function tvPayload() {
   const s = getSettings();
   return {
@@ -186,6 +196,9 @@ function tvPayload() {
     show_buy: s.tv_show_buy === '1',
     theme: TV_THEMES.includes(s.tv_theme) ? s.tv_theme : 'royal',
     points: tvPoints(s.tv_points),
+    ounce: ounceOf(s),
+    // what the boards show along the bottom: the ounce rate first (when switched on), then the selling points
+    display_points: (s.tv_show_ounce === '1' && ounceOf(s) ? [[`Gold ounce ${ounceOf(s).currency} ${formatOunce(ounceOf(s).rate)}`, '']] : []).concat(tvPoints(s.tv_points)),
     images: tvImages(),
     rates: getRates().map((r) => ({ ...r, previous_sell_rate: previousSellRate(r.karat) })),
   };
@@ -455,6 +468,25 @@ add('PUT', '/api/rates', ['admin', 'manager'], ({ body, user }) => {
   const rates = getRates();
   emit('rates', rates);
   return rates;
+});
+
+add('GET', '/api/ounce', 'any', () => ounceOf(getSettings()) || { rate: null, currency: getSettings().ounce_currency || 'US$', show_on_tv: getSettings().tv_show_ounce === '1' });
+
+add('PUT', '/api/ounce', ['admin', 'manager'], ({ body }) => {
+  const set = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  const blank = body.rate === '' || body.rate === null || body.rate === undefined;
+  const rate = blank ? '' : String(r2(num(body.rate, 'Gold ounce rate', { min: 0.01, max: 1e9 })));
+  const currency = str(body.currency, 'Currency', { max: 10 }) || 'US$';
+  tx(() => {
+    const before = getSettings();
+    set.run('ounce_rate', rate);
+    set.run('ounce_currency', currency);
+    if (body.show_on_tv !== undefined) set.run('tv_show_ounce', body.show_on_tv ? '1' : '0');
+    if (rate !== before.ounce_rate || currency !== before.ounce_currency) set.run('ounce_updated_at', rate ? now() : '');
+  });
+  emit('tv', tvPayload());
+  emit('ounce', ounceOf(getSettings()));
+  return ounceOf(getSettings()) || { rate: null, currency, show_on_tv: getSettings().tv_show_ounce === '1' };
 });
 
 add('GET', '/api/rates/history', 'any', () =>
