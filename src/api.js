@@ -271,6 +271,7 @@ function ounceDue() {
 function ounceTick() {
   if (ounceDue()) fetchOunce().catch((err) => console.error('Gold ounce update:', err.message));
 }
+// Hosting such as cPanel puts an idle app to sleep, so timers alone can miss a turn; the TV request above also checks.
 setTimeout(ounceTick, 20000).unref();
 setInterval(ounceTick, 10 * 60000).unref();
 
@@ -1329,7 +1330,11 @@ add('GET', '/api/customer-messages', 'any', () =>
 
 // ---------- shop TV ----------
 
-add('GET', '/api/tv', 'public', () => tvPayload());
+// The TV asks every 20 seconds, which also wakes a sleeping server: a good moment to see if the ounce rate is due.
+add('GET', '/api/tv', 'public', () => {
+  ounceTick();
+  return tvPayload();
+});
 
 add('GET', '/api/tv/events', 'public', ({ req, res }) => {
   openStream(req, res, { tv: true });

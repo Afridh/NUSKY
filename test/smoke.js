@@ -332,6 +332,13 @@ async function main() {
   r = await admin('PUT', '/api/ounce/auto', { provider: 'off', hours: 8 });
   r = await admin('POST', '/api/ounce/refresh');
   assert.strictEqual(r.status, 400, 'nothing to fetch when it is off');
+  // nobody presses anything: the TV asking for prices is enough to bring in a due update
+  feedPrice = 2700.5;
+  r = await admin('PUT', '/api/ounce/auto', { provider: 'test', hours: 8 });
+  await fetch(BASE + '/api/tv');
+  for (let i = 0; i < 20; i++) { r = await admin('GET', '/api/ounce'); if (r.data.rate === 2700.5) break; await new Promise((res) => setTimeout(res, 100)); }
+  assert.strictEqual(r.data.rate, 2700.5, 'a TV request triggers a due update');
+  r = await admin('PUT', '/api/ounce/auto', { provider: 'off', hours: 8 });
 
   // TV slideshow pictures
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
