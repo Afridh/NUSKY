@@ -569,3 +569,8 @@ dialog footer { display: flex; justify-content: flex-end; gap: .6rem; padding: .
 .ounce-line { margin: -.4rem 0 1rem; }
 .ounce-line:empty { display: none; }
 .ounce-line b { color: var(--ink); }
+
+.autooz { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.autooz:empty { display: none; }
+.autooz h3 { margin-bottom: .6rem; }
+.oz-bad { color: var(--danger); }

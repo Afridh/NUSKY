@@ -11,8 +11,15 @@ const PORT = 3999;
 const BASE = `http://127.0.0.1:${PORT}`;
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nusky-test-'));
 
+// A stand-in gold price service, so the automatic ounce rate can be tested without the internet.
+const http = require('http');
+let feedPrice = 2655.75;
+const feed = http.createServer((req, res) => {
+  if (feedPrice === null) { res.writeHead(401, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'Invalid API Key' })); return; }
+  res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ price: feedPrice }));
+}).listen(3998, '127.0.0.1');
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server.js')], {
-  env: { ...process.env, PORT: String(PORT), NUSKY_DATA_DIR: dataDir },
+  env: { ...process.env, PORT: String(PORT), NUSKY_DATA_DIR: dataDir, NUSKY_OUNCE_TEST_URL: 'http://127.0.0.1:3998/' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 
@@ -299,6 +306,33 @@ async function main() {
   r = await cashier('GET', '/api/ounce');
   assert.strictEqual(r.data.rate, 2650.4, 'everyone can read it');
 
+  // automatic ounce rate
+  r = await cashier('PUT', '/api/ounce/auto', { provider: 'test', hours: 8 });
+  assert.strictEqual(r.status, 403);
+  r = await admin('PUT', '/api/ounce/auto', { provider: 'kitco', hours: 8 });
+  assert.strictEqual(r.status, 400, 'only listed services');
+  r = await admin('PUT', '/api/ounce/auto', { provider: 'goldapi', hours: 8, key: 'secret-key-123' });
+  assert.strictEqual(r.data.key_set, true);
+  r = await admin('GET', '/api/bootstrap');
+  assert.ok(!JSON.stringify(r.data).includes('secret-key-123'), 'the key never reaches the browser');
+  r = await cashier('GET', '/api/bootstrap');
+  assert.ok(!JSON.stringify(r.data).includes('secret-key-123'));
+  r = await admin('PUT', '/api/ounce/auto', { provider: 'test', hours: 8 });
+  r = await admin('POST', '/api/ounce/refresh');
+  assert.strictEqual(r.data.ok, true, JSON.stringify(r.data));
+  assert.strictEqual(r.data.ounce.rate, 2655.75);
+  r = await admin('GET', '/api/tv');
+  assert.strictEqual(r.data.ounce.rate, 2655.75, 'the TV gets the fetched price');
+  feedPrice = null;
+  r = await admin('POST', '/api/ounce/refresh');
+  assert.strictEqual(r.data.ok, false);
+  assert.match(r.data.error, /Invalid API Key/);
+  r = await admin('GET', '/api/ounce');
+  assert.strictEqual(r.data.rate, 2655.75, 'a failed update keeps the last good price');
+  r = await admin('PUT', '/api/ounce/auto', { provider: 'off', hours: 8 });
+  r = await admin('POST', '/api/ounce/refresh');
+  assert.strictEqual(r.status, 400, 'nothing to fetch when it is off');
+
   // TV slideshow pictures
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
   r = await cashier('POST', '/api/tv/images', { data: png });
@@ -356,5 +390,6 @@ main()
   })
   .finally(() => {
     server.kill();
+    feed.close();
     setTimeout(() => fs.rmSync(dataDir, { recursive: true, force: true }), 300);
   });

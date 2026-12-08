@@ -175,6 +175,105 @@ function tvPoints(raw) {
 }
 
 // The world gold price per troy ounce, as the shop last entered it.
+// Settings as the browser sees them: the gold-price API key stays on the server.
+function publicSettings() {
+  const s = getSettings();
+  delete s.ounce_api_key;
+  return s;
+}
+
+// ---------- automatic gold ounce rate ----------
+// From a gold-price service meant for programs to read; the shop signs up and pastes its key.
+// (Sites such as Kitco forbid automated copying of their prices in their terms of use.)
+const OUNCE_PROVIDERS = {
+  goldapi: {
+    name: 'GoldAPI.io',
+    request: (key) => ['https://www.goldapi.io/api/XAU/USD', { headers: { 'x-access-token': key } }],
+    read: (j) => j && j.price,
+  },
+  metalsdev: {
+    name: 'Metals.dev',
+    request: (key) => [`https://api.metals.dev/v1/latest?api_key=${encodeURIComponent(key)}&currency=USD&unit=toz`, {}],
+    read: (j) => j && j.metals && j.metals.gold,
+  },
+  metalpriceapi: {
+    name: 'MetalpriceAPI',
+    request: (key) => [`https://api.metalpriceapi.com/v1/latest?api_key=${encodeURIComponent(key)}&base=USD&currencies=XAU`, {}],
+    read: (j) => j && j.rates && (j.rates.USDXAU || (j.rates.XAU ? 1 / j.rates.XAU : null)),
+  },
+};
+// For the automated tests only: a stand-in service at an address the test controls.
+if (process.env.NUSKY_OUNCE_TEST_URL) {
+  OUNCE_PROVIDERS.test = { name: 'Test feed', request: () => [process.env.NUSKY_OUNCE_TEST_URL, {}], read: (j) => j && j.price };
+}
+const OUNCE_HOURS = [1, 2, 4, 6, 8, 12, 24];
+let ounceFetching = null;
+
+function ounceAutoStatus() {
+  const s = getSettings();
+  const provider = OUNCE_PROVIDERS[s.ounce_provider] ? s.ounce_provider : 'off';
+  const hours = Number(s.ounce_auto_hours) || 8;
+  return {
+    provider, hours, key_set: !!s.ounce_api_key,
+    providers: Object.entries(OUNCE_PROVIDERS).map(([id, p]) => ({ id, name: p.name })),
+    hour_choices: OUNCE_HOURS,
+    checked_at: s.ounce_checked_at || null,
+    next_at: provider !== 'off' && s.ounce_checked_at ? new Date(new Date(s.ounce_checked_at).getTime() + hours * 3600000).toISOString() : null,
+    error: s.ounce_auto_error || null,
+  };
+}
+
+// Asks the chosen service for the price of one troy ounce in US dollars and saves it.
+async function fetchOunce() {
+  if (ounceFetching) return ounceFetching;
+  ounceFetching = (async () => {
+    const s = getSettings();
+    const p = OUNCE_PROVIDERS[s.ounce_provider];
+    const set = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+    if (!p) throw bad('Automatic updating is off. Choose a gold price service first.');
+    if (!s.ounce_api_key && s.ounce_provider !== 'test') throw bad(`Paste your ${p.name} key first.`);
+    set.run('ounce_checked_at', now()); // counted even when it fails, so a bad key cannot use up the plan
+    let error = '';
+    let price = null;
+    try {
+      const [url, opts] = p.request(s.ounce_api_key);
+      const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) });
+      let body = null;
+      try { body = await res.json(); } catch { /* not JSON */ }
+      price = Number(p.read(body));
+      if (!res.ok || !(price > 0)) {
+        const said = body && (body.error && (body.error.message || body.error) || body.error_message || body.message);
+        error = `${p.name} did not give a price${said ? `: ${String(said).slice(0, 160)}` : ` (answer ${res.status})`}.`;
+      }
+    } catch (err) {
+      error = `Could not reach ${p.name}. Check this server's internet connection.`;
+    }
+    set.run('ounce_auto_error', error);
+    if (error) return { ok: false, error, status: ounceAutoStatus() };
+    tx(() => {
+      set.run('ounce_rate', String(r2(price)));
+      set.run('ounce_currency', 'US$');
+      set.run('ounce_updated_at', now());
+    });
+    emit('tv', tvPayload());
+    emit('ounce', ounceOf(getSettings()));
+    return { ok: true, ounce: ounceOf(getSettings()), status: ounceAutoStatus() };
+  })();
+  try { return await ounceFetching; } finally { ounceFetching = null; }
+}
+
+// Every 10 minutes: fetch if the chosen interval has passed since the last try.
+function ounceDue() {
+  const st = ounceAutoStatus();
+  if (st.provider === 'off' || (!st.key_set && st.provider !== 'test')) return false;
+  return !st.checked_at || Date.now() - new Date(st.checked_at).getTime() >= st.hours * 3600000;
+}
+function ounceTick() {
+  if (ounceDue()) fetchOunce().catch((err) => console.error('Gold ounce update:', err.message));
+}
+setTimeout(ounceTick, 20000).unref();
+setInterval(ounceTick, 10 * 60000).unref();
+
 function ounceOf(s) {
   const rate = Number(s.ounce_rate);
   if (!(rate > 0)) return null;
@@ -402,7 +501,7 @@ add(
     if (user.must_change) return { me: publicUser(user), must_change_password: true, shop_name: getSettings().shop_name };
     return {
       me: publicUser(user),
-      settings: getSettings(),
+      settings: publicSettings(),
       rates: getRates(),
       branches: db.prepare('SELECT * FROM branches ORDER BY id').all(),
       users: db.prepare('SELECT * FROM users ORDER BY name').all().map(publicUser),
@@ -488,6 +587,28 @@ add('PUT', '/api/ounce', ['admin', 'manager'], ({ body }) => {
   emit('ounce', ounceOf(getSettings()));
   return ounceOf(getSettings()) || { rate: null, currency, show_on_tv: getSettings().tv_show_ounce === '1' };
 });
+
+add('GET', '/api/ounce/auto', ['admin', 'manager'], () => ounceAutoStatus());
+
+add('PUT', '/api/ounce/auto', ['admin', 'manager'], ({ body }) => {
+  const provider = String(body.provider || 'off');
+  if (provider !== 'off' && !OUNCE_PROVIDERS[provider]) throw bad('Choose one of the listed gold price services.');
+  const hours = Number(body.hours || 8);
+  if (!OUNCE_HOURS.includes(hours)) throw bad(`Update every ${OUNCE_HOURS.join(', ')} hours.`);
+  const set = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+  const before = getSettings();
+  tx(() => {
+    set.run('ounce_provider', provider);
+    set.run('ounce_auto_hours', String(hours));
+    // a blank key box keeps the saved key; clear_key removes it
+    if (body.clear_key) set.run('ounce_api_key', '');
+    else if (typeof body.key === 'string' && body.key.trim()) set.run('ounce_api_key', str(body.key, 'API key', { max: 200 }));
+    if (provider !== before.ounce_provider || body.key || body.clear_key) { set.run('ounce_checked_at', ''); set.run('ounce_auto_error', ''); }
+  });
+  return ounceAutoStatus();
+});
+
+add('POST', '/api/ounce/refresh', ['admin', 'manager'], () => fetchOunce());
 
 add('GET', '/api/rates/history', 'any', () =>
   db
@@ -1382,6 +1503,7 @@ add('PUT', '/api/settings', ['admin'], ({ body }) => {
       if (key === 'tax_percent') value = String(num(value || 0, 'Tax percent', { min: 0, max: 100 }));
       if (key === 'tv_theme' && !TV_THEMES.includes(value)) throw bad('That TV design does not exist.');
       if (key === 'cashier_edit_rate' || key === 'tv_show_pavan' || key === 'tv_show_buy') value = value === '1' || value === 'true' ? '1' : '0';
+      if (key.startsWith('ounce_') || key === 'tv_show_ounce') continue; // set on the Gold rates page, which checks them
       if (key === 'country_code') value = value.replace(/\D/g, '');
       if (key === 'rate_unit' && value !== 'gram' && value !== 'pavan') throw bad('Rates are entered per gram or per pavan.');
       if (key === 'shop_name' && !value) throw bad('The shop name cannot be empty.');
@@ -1390,7 +1512,7 @@ add('PUT', '/api/settings', ['admin'], ({ body }) => {
     }
   });
   emit('tv', tvPayload());
-  return getSettings();
+  return publicSettings();
 });
 
 add('GET', '/api/backup', ['admin'], ({ res }) => {

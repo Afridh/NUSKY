@@ -232,12 +232,66 @@
       ozWhen.textContent = saved.updated_at ? `Changed ${dateTime(saved.updated_at)}` : 'Not set yet';
       toast(saved.rate ? (ozTv.checked ? 'Ounce rate updated, and showing on the shop TV' : 'Ounce rate updated') : 'Ounce rate cleared', 'good');
     }));
+    // ----- automatic updates from a gold price service -----
+    let auto = null;
+    if (editable) { try { auto = await api('GET', '/api/ounce/auto'); } catch { /* server on older code */ } }
+    const autoBox = h('div', { class: 'autooz' });
+    if (auto) {
+      const SIGNUP = { goldapi: 'https://www.goldapi.io', metalsdev: 'https://metals.dev', metalpriceapi: 'https://metalpriceapi.com' };
+      const prov = h('select', { value: auto.provider }, h('option', { value: 'off', text: 'Off: I type it myself' }), auto.providers.map((p) => h('option', { value: p.id, text: p.name })));
+      const key = h('input', { type: 'password', autocomplete: 'off', placeholder: auto.key_set ? 'Saved. Paste a new key to replace it' : 'Paste the key from your account' });
+      const hours = h('select', { value: String(auto.hours) }, auto.hour_choices.map((n) => h('option', { value: String(n), text: n === 1 ? 'Every hour' : n === 24 ? 'Once a day' : `Every ${n} hours` })));
+      const status = h('p', { class: 'small' });
+      const signup = h('p', { class: 'small muted' });
+      const saveAuto = h('button', { class: 'btn', type: 'button' }, 'Save');
+      const now = h('button', { class: 'btn primary', type: 'button' }, 'Update now');
+      let saved = auto.provider; // what the server has, as opposed to what is picked on screen
+      const showStatus = (st, fromServer = true) => {
+        auto = st;
+        if (fromServer) saved = st.provider;
+        key.placeholder = st.key_set ? 'Saved. Paste a new key to replace it' : 'Paste the key from your account';
+        status.className = 'small ' + (st.error ? 'oz-bad' : 'muted');
+        status.textContent = st.provider === 'off' ? 'Automatic updating is off.'
+          : st.error ? `Last try ${dateTime(st.checked_at)}: ${st.error}`
+          : st.checked_at ? `Updated ${dateTime(st.checked_at)}. Next update around ${dateTime(st.next_at)}.`
+          : 'Saved. The first update happens within ten minutes, or press Update now.';
+        now.disabled = st.provider === 'off';
+        const link = SIGNUP[prov.value];
+        signup.replaceChildren(...(link ? ['Get a free key at ', h('a', { href: link, target: '_blank', rel: 'noopener', text: link.replace('https://', '') }), '. Free plans allow about 100 updates a month, so every 8 hours or less often keeps within it.'] : []));
+      };
+      prov.addEventListener('change', () => showStatus(prov.value === saved ? { ...auto, provider: saved } : { ...auto, provider: prov.value, error: null, checked_at: null }, false));
+      saveAuto.addEventListener('click', busy(saveAuto, async () => {
+        showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, hours: Number(hours.value), key: key.value }));
+        key.value = '';
+        toast(prov.value === 'off' ? 'Automatic ounce rate turned off' : 'Automatic ounce rate saved', 'good');
+      }));
+      now.addEventListener('click', busy(now, async () => {
+        if (key.value.trim() || prov.value !== saved || hours.value !== String(auto.hours)) { showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, hours: Number(hours.value), key: key.value })); key.value = ''; }
+        const r = await api('POST', '/api/ounce/refresh');
+        showStatus(r.status);
+        if (r.ok) {
+          ozRate.value = r.ounce.rate;
+          ozCur.value = r.ounce.currency;
+          ozWhen.textContent = `Changed ${dateTime(r.ounce.updated_at)}`;
+          toast(`Ounce rate updated: ${r.ounce.currency} ${plain(r.ounce.rate)}`, 'good');
+        } else toast(r.error, 'bad');
+      }));
+      showStatus(auto);
+      autoBox.append(
+        h('h3', { text: 'Update it automatically' }),
+        h('div', { class: 'row' }, NJ.field('Gold price service', prov), NJ.field('Key', key), NJ.field('How often', hours)),
+        signup,
+        h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'fit' }, saveAuto), h('div', { class: 'fit' }, now), h('span')),
+        status);
+    }
+
     const ounceBox = h('div', { class: 'panel', style: 'max-width:760px' },
       h('h2', { text: 'Gold ounce rate' }),
       h('p', { class: 'muted small', text: 'The world gold price for one troy ounce (31.1 g), for customers who follow the market. It is shown for information only; bills use the karat rates above.' }),
       h('div', { class: 'row' }, NJ.field('Price per ounce', ozRate), NJ.field('Currency', ozCur, 'For example US$ or Rs.')),
       h('label', { class: 'check' }, ozTv, h('span', null, 'Show the ounce rate on the shop TV')),
-      editable ? h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'fit' }, ozSave), h('span', { class: 'muted' }, ozWhen)) : h('p', { class: 'muted' }, ozWhen));
+      editable ? h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'fit' }, ozSave), h('span', { class: 'muted' }, ozWhen)) : h('p', { class: 'muted' }, ozWhen),
+      autoBox);
 
     async function loadHistory() {
       const rows = await api('GET', '/api/rates/history');
