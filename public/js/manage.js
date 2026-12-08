@@ -240,7 +240,10 @@
       const SIGNUP = { goldapi: 'https://www.goldapi.io', metalsdev: 'https://metals.dev', metalpriceapi: 'https://metalpriceapi.com' };
       const prov = h('select', { value: auto.provider }, h('option', { value: 'off', text: 'Off: I type it myself' }), auto.providers.map((p) => h('option', { value: p.id, text: p.name })));
       const key = h('input', { type: 'password', autocomplete: 'off', placeholder: auto.key_set ? 'Saved. Paste a new key to replace it' : 'Paste the key from your account' });
-      const hours = h('select', { value: String(auto.hours) }, auto.hour_choices.map((n) => h('option', { value: String(n), text: n === 1 ? 'Every hour' : n === 24 ? 'Once a day' : `Every ${n} hours` })));
+      const EVERY = { 30: 'Every 30 seconds', 60: 'Every minute', 300: 'Every 5 minutes', 900: 'Every 15 minutes', 3600: 'Every hour', 14400: 'Every 4 hours', 28800: 'Every 8 hours', 43200: 'Every 12 hours', 86400: 'Once a day' };
+      const hours = h('select', { value: String(auto.seconds) }, auto.interval_choices.map((n) => h('option', { value: String(n), text: EVERY[n] || `Every ${n} seconds` })));
+      const keyless = (id) => (auto.providers.find((p) => p.id === id) || {}).keyless;
+      const keyField = NJ.field('Key', key);
       const status = h('p', { class: 'small' });
       const signup = h('p', { class: 'small muted' });
       const saveAuto = h('button', { class: 'btn', type: 'button' }, 'Save');
@@ -254,19 +257,21 @@
         status.textContent = st.provider === 'off' ? 'Automatic updating is off.'
           : st.error ? `Last try ${dateTime(st.checked_at)}: ${st.error}`
           : st.checked_at ? `Updated ${dateTime(st.checked_at)}. Next update around ${dateTime(st.next_at)}.`
-          : 'Saved. The first update happens within ten minutes, or press Update now.';
+          : 'Saved. The first update happens within a few seconds, or press Update now.';
         now.disabled = st.provider === 'off';
         const link = SIGNUP[prov.value];
-        signup.replaceChildren(...(link ? ['Get a free key at ', h('a', { href: link, target: '_blank', rel: 'noopener', text: link.replace('https://', '') }), '. Free plans allow about 100 updates a month, so every 8 hours or less often keeps within it.'] : []));
+        keyField.style.display = keyless(prov.value) || prov.value === 'off' ? 'none' : '';
+        signup.replaceChildren(...(keyless(prov.value) ? ['Free, nothing to sign up for. Its price changes about every 30 seconds, so every 30 seconds is as live as it gets.']
+          : link ? ['Get a free key at ', h('a', { href: link, target: '_blank', rel: 'noopener', text: link.replace('https://', '') }), '. Free plans allow about 100 updates a month, so every 8 hours or less often keeps within it.'] : []));
       };
       prov.addEventListener('change', () => showStatus(prov.value === saved ? { ...auto, provider: saved } : { ...auto, provider: prov.value, error: null, checked_at: null }, false));
       saveAuto.addEventListener('click', busy(saveAuto, async () => {
-        showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, hours: Number(hours.value), key: key.value }));
+        showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, seconds: Number(hours.value), key: key.value }));
         key.value = '';
         toast(prov.value === 'off' ? 'Automatic ounce rate turned off' : 'Automatic ounce rate saved', 'good');
       }));
       now.addEventListener('click', busy(now, async () => {
-        if (key.value.trim() || prov.value !== saved || hours.value !== String(auto.hours)) { showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, hours: Number(hours.value), key: key.value })); key.value = ''; }
+        if (key.value.trim() || prov.value !== saved || hours.value !== String(auto.seconds)) { showStatus(await api('PUT', '/api/ounce/auto', { provider: prov.value, seconds: Number(hours.value), key: key.value })); key.value = ''; }
         const r = await api('POST', '/api/ounce/refresh');
         showStatus(r.status);
         if (r.ok) {
@@ -277,9 +282,16 @@
         } else toast(r.error, 'bad');
       }));
       showStatus(auto);
+      listen('nj:ounce', async () => {
+        try {
+          const fresh = await api('GET', '/api/ounce');
+          if (fresh.rate && document.activeElement !== ozRate) { ozRate.value = fresh.rate; ozCur.value = fresh.currency; ozWhen.textContent = `Changed ${dateTime(fresh.updated_at)}`; }
+          showStatus(await api('GET', '/api/ounce/auto'));
+        } catch { /* next change will try again */ }
+      });
       autoBox.append(
         h('h3', { text: 'Update it automatically' }),
-        h('div', { class: 'row' }, NJ.field('Gold price service', prov), NJ.field('Key', key), NJ.field('How often', hours)),
+        h('div', { class: 'row' }, NJ.field('Gold price service', prov), keyField, NJ.field('How often', hours)),
         signup,
         h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'fit' }, saveAuto), h('div', { class: 'fit' }, now), h('span')),
         status);

@@ -19,7 +19,7 @@ const feed = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ price: feedPrice }));
 }).listen(3998, '127.0.0.1');
 const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning', path.join(__dirname, '..', 'server.js')], {
-  env: { ...process.env, PORT: String(PORT), NUSKY_DATA_DIR: dataDir, NUSKY_OUNCE_TEST_URL: 'http://127.0.0.1:3998/' },
+  env: { ...process.env, PORT: String(PORT), NUSKY_DATA_DIR: dataDir, NUSKY_OUNCE_TEST_URL: 'http://127.0.0.1:3998/', NUSKY_OUNCE_DEFAULT: 'off' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 

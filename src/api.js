@@ -183,9 +183,16 @@ function publicSettings() {
 }
 
 // ---------- automatic gold ounce rate ----------
-// From a gold-price service meant for programs to read; the shop signs up and pastes its key.
+// From a gold-price service meant for programs to read. Gold-API.com needs no key; the others need a free sign-up key.
 // (Sites such as Kitco forbid automated copying of their prices in their terms of use.)
 const OUNCE_PROVIDERS = {
+  // Free, no key, commercial use permitted (gold-api.com terms, section 9). Its price changes about every 30 seconds.
+  goldapicom: {
+    name: 'Gold-API.com (free, no key)',
+    keyless: true,
+    request: () => ['https://api.gold-api.com/price/XAU', {}],
+    read: (j) => j && j.price,
+  },
   goldapi: {
     name: 'GoldAPI.io',
     request: (key) => ['https://www.goldapi.io/api/XAU/USD', { headers: { 'x-access-token': key } }],
@@ -204,21 +211,22 @@ const OUNCE_PROVIDERS = {
 };
 // For the automated tests only: a stand-in service at an address the test controls.
 if (process.env.NUSKY_OUNCE_TEST_URL) {
-  OUNCE_PROVIDERS.test = { name: 'Test feed', request: () => [process.env.NUSKY_OUNCE_TEST_URL, {}], read: (j) => j && j.price };
+  OUNCE_PROVIDERS.test = { name: 'Test feed', keyless: true, request: () => [process.env.NUSKY_OUNCE_TEST_URL, {}], read: (j) => j && j.price };
 }
-const OUNCE_HOURS = [1, 2, 4, 6, 8, 12, 24];
+// How often, in seconds. 30 seconds is as often as the free source changes.
+const OUNCE_INTERVALS = [30, 60, 300, 900, 3600, 4 * 3600, 8 * 3600, 12 * 3600, 24 * 3600];
 let ounceFetching = null;
 
 function ounceAutoStatus() {
   const s = getSettings();
   const provider = OUNCE_PROVIDERS[s.ounce_provider] ? s.ounce_provider : 'off';
-  const hours = Number(s.ounce_auto_hours) || 8;
+  const seconds = Number(s.ounce_auto_seconds) || (Number(s.ounce_auto_hours) || 8) * 3600;
   return {
-    provider, hours, key_set: !!s.ounce_api_key,
-    providers: Object.entries(OUNCE_PROVIDERS).map(([id, p]) => ({ id, name: p.name })),
-    hour_choices: OUNCE_HOURS,
+    provider, seconds, key_set: !!s.ounce_api_key,
+    providers: Object.entries(OUNCE_PROVIDERS).map(([id, p]) => ({ id, name: p.name, keyless: !!p.keyless })),
+    interval_choices: OUNCE_INTERVALS,
     checked_at: s.ounce_checked_at || null,
-    next_at: provider !== 'off' && s.ounce_checked_at ? new Date(new Date(s.ounce_checked_at).getTime() + hours * 3600000).toISOString() : null,
+    next_at: provider !== 'off' && s.ounce_checked_at ? new Date(new Date(s.ounce_checked_at).getTime() + seconds * 1000).toISOString() : null,
     error: s.ounce_auto_error || null,
   };
 }
@@ -231,7 +239,7 @@ async function fetchOunce() {
     const p = OUNCE_PROVIDERS[s.ounce_provider];
     const set = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
     if (!p) throw bad('Automatic updating is off. Choose a gold price service first.');
-    if (!s.ounce_api_key && s.ounce_provider !== 'test') throw bad(`Paste your ${p.name} key first.`);
+    if (!p.keyless && !s.ounce_api_key) throw bad(`Paste your ${p.name} key first.`);
     set.run('ounce_checked_at', now()); // counted even when it fails, so a bad key cannot use up the plan
     let error = '';
     let price = null;
@@ -250,13 +258,16 @@ async function fetchOunce() {
     }
     set.run('ounce_auto_error', error);
     if (error) return { ok: false, error, status: ounceAutoStatus() };
+    const changed = String(r2(price)) !== s.ounce_rate || s.ounce_currency !== 'US$';
     tx(() => {
       set.run('ounce_rate', String(r2(price)));
       set.run('ounce_currency', 'US$');
       set.run('ounce_updated_at', now());
     });
-    emit('tv', tvPayload());
-    emit('ounce', ounceOf(getSettings()));
+    if (changed) {
+      emit('tv', tvPayload());
+      emit('ounce', ounceOf(getSettings()));
+    }
     return { ok: true, ounce: ounceOf(getSettings()), status: ounceAutoStatus() };
   })();
   try { return await ounceFetching; } finally { ounceFetching = null; }
@@ -265,15 +276,16 @@ async function fetchOunce() {
 // Every 10 minutes: fetch if the chosen interval has passed since the last try.
 function ounceDue() {
   const st = ounceAutoStatus();
-  if (st.provider === 'off' || (!st.key_set && st.provider !== 'test')) return false;
-  return !st.checked_at || Date.now() - new Date(st.checked_at).getTime() >= st.hours * 3600000;
+  const p = OUNCE_PROVIDERS[st.provider];
+  if (!p || (!p.keyless && !st.key_set)) return false;
+  return !st.checked_at || Date.now() - new Date(st.checked_at).getTime() >= st.seconds * 1000 - 2000;
 }
 function ounceTick() {
   if (ounceDue()) fetchOunce().catch((err) => console.error('Gold ounce update:', err.message));
 }
 // Hosting such as cPanel puts an idle app to sleep, so timers alone can miss a turn; the TV request above also checks.
 setTimeout(ounceTick, 20000).unref();
-setInterval(ounceTick, 10 * 60000).unref();
+setInterval(ounceTick, 10000).unref();
 
 function ounceOf(s) {
   const rate = Number(s.ounce_rate);
@@ -594,13 +606,13 @@ add('GET', '/api/ounce/auto', ['admin', 'manager'], () => ounceAutoStatus());
 add('PUT', '/api/ounce/auto', ['admin', 'manager'], ({ body }) => {
   const provider = String(body.provider || 'off');
   if (provider !== 'off' && !OUNCE_PROVIDERS[provider]) throw bad('Choose one of the listed gold price services.');
-  const hours = Number(body.hours || 8);
-  if (!OUNCE_HOURS.includes(hours)) throw bad(`Update every ${OUNCE_HOURS.join(', ')} hours.`);
+  const seconds = Number(body.seconds || (body.hours ? Number(body.hours) * 3600 : 30));
+  if (!OUNCE_INTERVALS.includes(seconds)) throw bad('Choose one of the listed update intervals.');
   const set = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
   const before = getSettings();
   tx(() => {
     set.run('ounce_provider', provider);
-    set.run('ounce_auto_hours', String(hours));
+    set.run('ounce_auto_seconds', String(seconds));
     // a blank key box keeps the saved key; clear_key removes it
     if (body.clear_key) set.run('ounce_api_key', '');
     else if (typeof body.key === 'string' && body.key.trim()) set.run('ounce_api_key', str(body.key, 'API key', { max: 200 }));

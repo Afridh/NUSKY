@@ -208,9 +208,10 @@ const DEFAULT_SETTINGS = {
   ounce_currency: 'US$',
   ounce_updated_at: '',
   tv_show_ounce: '1',
-  ounce_provider: 'off',
+  ounce_provider: process.env.NUSKY_OUNCE_DEFAULT || 'goldapicom',
   ounce_api_key: '',
   ounce_auto_hours: '8',
+  ounce_auto_seconds: '30',
   ounce_checked_at: '',
   ounce_auto_error: '',
   tv_message: 'Welcome to Nusky Jewellers',
@@ -240,6 +241,16 @@ if (!db.prepare('PRAGMA table_info(users)').all().some((c) => c.name === 'must_c
 }
 
 // First-run seed. Each step is safe to repeat.
+// Once only: a shop that never set up the automatic ounce rate gets the free Gold-API.com source, every 30 seconds.
+if (!db.prepare("SELECT 1 FROM settings WHERE key = 'ounce_free_source_offered'").get()) {
+  const get = (k) => (db.prepare('SELECT value FROM settings WHERE key = ?').get(k) || {}).value;
+  if (get('ounce_provider') === 'off' && !get('ounce_api_key') && !get('ounce_checked_at') && !process.env.NUSKY_OUNCE_DEFAULT) {
+    db.prepare("UPDATE settings SET value = 'goldapicom' WHERE key = 'ounce_provider'").run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('ounce_auto_seconds', '30') ON CONFLICT(key) DO UPDATE SET value = '30'").run();
+  }
+  db.prepare("INSERT INTO settings (key, value) VALUES ('ounce_free_source_offered', '1')").run();
+}
+
 tx(() => {
   const setIfMissing = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) setIfMissing.run(k, v);
