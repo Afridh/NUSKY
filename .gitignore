@@ -1,3 +1,12 @@
-data/
-node_modules/
-tmp/
+# The live data: database, TV photos. Never in git.
+/data
+# Made on the server by cPanel's "Setup Node.js App" and "Run NPM Install".
+# No trailing slash on purpose: node_modules there is a symlink, and
+# "node_modules/" would only match a real folder. Anything not listed here
+# shows up as a change on the server and gets in the way of updates.
+/node_modules
+/tmp
+/package-lock.json
+*.log
+error_log
+.htaccess

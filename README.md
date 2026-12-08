@@ -159,6 +159,27 @@ Steps on cPanel:
 The data on the shop's own computer is not copied by this. To move it, stop
 both copies and upload the `data/` folder.
 
+### Getting updates onto the server
+
+Pushing to GitHub does not change the server by itself. The app folder on the
+server (`/home/regalhwl/nusky-app`) is a git copy of this repository, and the
+script `deploy/update-from-github.sh` pulls from GitHub and restarts the app,
+only when GitHub has something new.
+
+- **Automatically**: a cron job (cPanel > Cron Jobs, minute `*/15`, the
+  shortest interval register.lk allows) runs
+  `/bin/sh /home/regalhwl/nusky-app/deploy/update-from-github.sh`.
+  A push is live within 15 minutes.
+- **Straight away**: in cPanel > Terminal, run
+  `sh ~/nusky-app/deploy/update-from-github.sh`.
+
+cPanel's own Git Version Control screen is not used: it gives up on any git
+command after 5 seconds and reports "could not contact the remote repository".
+
+If the script says files changed on the server that git does not expect, run
+`git status` in the app folder to see them. Never edit the code files on the
+server; change them here and push.
+
 ## For developers
 
 No dependencies. Node's built-in `node:sqlite` and `http` are used.
